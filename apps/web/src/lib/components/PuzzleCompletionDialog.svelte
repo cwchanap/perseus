@@ -316,9 +316,9 @@
 									</span>
 									{#if displayedIsNewBest}
 										{#if !localStatsSaved && !serverPersonalBest}
-											<span class="new-record-badge unsaved" data-testid="new-best-unsaved"
-												>UNSAVED</span
-											>
+											<span class="new-record-badge unsaved" data-testid="new-best-unsaved">
+												UNSAVED
+											</span>
 										{:else}
 											<span class="new-record-badge">NEW RECORD</span>
 										{/if}
@@ -372,9 +372,9 @@
 								<span class="mstat-label">ROTATION</span>
 								<span class="summary-value rotation-value">
 									<span aria-hidden="true">{rotationEnabled ? 'ON' : 'OFF'}</span>
-									<span class="rotation-summary-full" data-testid="completion-rotation"
-										>{rotationSummary}</span
-									>
+									<span class="rotation-summary-full" data-testid="completion-rotation">
+										{rotationSummary}
+									</span>
 								</span>
 							</div>
 						</div>
@@ -454,9 +454,9 @@
 						{/if}
 						{#if showSyncRetry}
 							<div class="modal-server-retry" role="alert" data-testid="server-retry-banner">
-								<span class="server-retry-label"
-									>{serverRetryable ? 'MISSION SYNC FAILED' : 'LOCAL SAVE FAILED'}</span
-								>
+								<span class="server-retry-label">
+									{serverRetryable ? 'MISSION SYNC FAILED' : 'LOCAL SAVE FAILED'}
+								</span>
 								<button
 									onclick={handleSyncRetry}
 									class="arcade-btn-ghost"

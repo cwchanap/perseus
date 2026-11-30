@@ -41,9 +41,9 @@
 	{:else}
 		<div class="arcade-panel overflow-hidden" data-testid="best-times-list">
 			<div class="results-row results-head" aria-hidden="true">
-				<span>PUZZLE</span><span>DIFFICULTY</span><span>PLAYS</span><span>STANDARD</span><span
-					>ROTATION</span
-				>
+				<span>PUZZLE</span><span>DIFFICULTY</span><span>PLAYS</span><span>STANDARD</span><span>
+					ROTATION
+				</span>
 			</div>
 			{#each stats as s (`${s.familyId}-${s.difficulty}`)}
 				<div class="results-row">
@@ -67,16 +67,17 @@
 								</div>
 							{/if}
 							<div class="difficulty difficulty-inline">
-								<span class="flex" aria-hidden="true"
-									><DifficultyGems difficulty={s.difficulty} /></span
-								>
+								<span class="flex" aria-hidden="true">
+									<DifficultyGems difficulty={s.difficulty} />
+								</span>
 								<span class="capitalize">{s.difficulty}</span>
 							</div>
 						</div>
 					</div>
 					<div class="difficulty difficulty-column">
-						<span class="flex" aria-hidden="true"><DifficultyGems difficulty={s.difficulty} /></span
-						>
+						<span class="flex" aria-hidden="true">
+							<DifficultyGems difficulty={s.difficulty} />
+						</span>
 						<span class="capitalize">{s.difficulty}</span>
 					</div>
 					<span class="plays">×{s.totalCompletions}</span>
@@ -86,27 +87,25 @@
 						{:else}
 							{#if s.standardBestTimeSeconds !== null}
 								<span class="time-pill time-pill-standard">
-									<span class="time-tag" aria-hidden="true">STD</span><span class="sr-only"
-										>Standard best
+									<span class="time-tag" aria-hidden="true">STD</span><span class="sr-only">
+										Standard best
 									</span>{formatTime(s.standardBestTimeSeconds)}
 								</span>
 							{:else}
-								<span class="no-time no-time-dash"
-									><span aria-hidden="true">—</span><span class="sr-only">No standard best</span
-									></span
-								>
+								<span class="no-time no-time-dash">
+									<span aria-hidden="true">—</span><span class="sr-only">No standard best</span>
+								</span>
 							{/if}
 							{#if s.rotationBestTimeSeconds !== null}
 								<span class="time-pill time-pill-rotation">
-									<span class="time-tag" aria-hidden="true">ROT</span><span class="sr-only"
-										>Rotation best
+									<span class="time-tag" aria-hidden="true">ROT</span><span class="sr-only">
+										Rotation best
 									</span>{formatTime(s.rotationBestTimeSeconds)}
 								</span>
 							{:else}
-								<span class="no-time no-time-dash"
-									><span aria-hidden="true">—</span><span class="sr-only">No rotation best</span
-									></span
-								>
+								<span class="no-time no-time-dash">
+									<span aria-hidden="true">—</span><span class="sr-only">No rotation best</span>
+								</span>
 							{/if}
 						{/if}
 					</div>
