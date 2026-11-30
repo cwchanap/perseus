@@ -111,9 +111,9 @@
 		<aside class="arcade-sidebar" data-testid="arcade-sidebar" aria-label="Arcade sidebar">
 			<a class="brand" href={resolve('/')} aria-label="Perseus Arcade">
 				<span class="brand-mark" aria-hidden="true">
-					<svg viewBox="0 0 24 24" fill="currentColor"
-						><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg
-					>
+					<svg viewBox="0 0 24 24" fill="currentColor">
+						<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+					</svg>
 				</span>
 				<span class="brand-name">PERSEUS</span>
 			</a>
@@ -126,9 +126,9 @@
 						aria-current={isActive(item.path) ? 'page' : undefined}
 						data-testid={`sidebar-${item.testId}`}
 					>
-						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-							><path d={item.icon} /></svg
-						>
+						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<path d={item.icon} />
+						</svg>
 						<span>{item.label}</span>
 					</a>
 				{/each}
@@ -163,9 +163,9 @@
 			<header class="compact-header" data-testid="arcade-mobile-header">
 				<a class="brand" href={resolve('/')} aria-label="Perseus Arcade">
 					<span class="brand-mark" aria-hidden="true">
-						<svg viewBox="0 0 24 24" fill="currentColor"
-							><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg
-						>
+						<svg viewBox="0 0 24 24" fill="currentColor">
+							<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+						</svg>
 					</span>
 					<span class="brand-name">PERSEUS</span>
 				</a>
@@ -223,9 +223,9 @@
 									aria-current={isActive(item.path) ? 'page' : undefined}
 									data-testid={item.testId}
 								>
-									<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-										><path d={item.icon} /></svg
-									>
+									<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+										<path d={item.icon} />
+									</svg>
 									<span>{item.label}</span>
 								</a>
 							{/each}

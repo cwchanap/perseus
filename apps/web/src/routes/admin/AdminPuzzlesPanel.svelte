@@ -399,8 +399,10 @@
 									<span
 										class="text-2xl font-(--font-display) text-(--hot)"
 										role="img"
-										aria-label="Puzzle failed">×</span
+										aria-label="Puzzle failed"
 									>
+										×
+									</span>
 								{:else}
 									<img
 										src={getFamilyThumbnailUrl(puzzle.id)}
