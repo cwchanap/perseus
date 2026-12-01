@@ -3,6 +3,7 @@ import type { OverallLeaderboardEntry, OverallLeaderboardResponse } from '@perse
 export interface LeaderboardRow {
 	entry: OverallLeaderboardEntry;
 	you: boolean;
+	gapBefore?: boolean;
 }
 
 export interface LeaderboardLayout {
@@ -17,14 +18,12 @@ export function leaderboardLayout(board: OverallLeaderboardResponse): Leaderboar
 		you: meId !== undefined && entry.player.id === meId
 	});
 
-	const podium = [board.entries[1], board.entries[0], board.entries[2]]
-		.filter((entry): entry is OverallLeaderboardEntry => entry !== undefined)
-		.map(toRow);
+	const podium = board.entries.slice(0, 3).map(toRow);
 
 	const rows = board.entries.slice(3).map(toRow);
 
 	if (board.me && !board.entries.some((entry) => entry.player.id === board.me!.player.id)) {
-		rows.push({ entry: board.me, you: true });
+		rows.push({ entry: board.me, you: true, gapBefore: true });
 	}
 
 	return { podium, rows };

@@ -59,7 +59,13 @@
 	<span class={`lb-ava ${toneClass}`.trim()} aria-hidden="true">
 		<span class="lb-ava-initials">{initials}</span>
 		{#if entry.player.avatarUrl}
-			<img class="lb-ava-img" src={entry.player.avatarUrl} alt="" onerror={hideBrokenThumb} />
+			<img
+				class="lb-ava-img"
+				src={entry.player.avatarUrl}
+				alt=""
+				loading="lazy"
+				onerror={hideBrokenThumb}
+			/>
 		{/if}
 	</span>
 {/snippet}
@@ -146,7 +152,9 @@
 							{/if}
 						</div>
 
-						<span class="pod-score">{item.entry.score.toLocaleString()}</span>
+						<span class="pod-score">
+							<span class="sr-only">Score&nbsp;</span>{item.entry.score.toLocaleString()}
+						</span>
 
 						<div class="pod-clears" aria-hidden="true">
 							<span class="pod-clear-item">
@@ -197,6 +205,14 @@
 					<tbody>
 						{#each layout.rows as item (item.entry.player.id)}
 							{@const { displayName } = playerIdentity(item.entry.player.name)}
+							{#if item.gapBefore}
+								<tr class="lb-gap-row" data-testid="overall-leaderboard-gap">
+									<td colspan="6">
+										<span aria-hidden="true">···</span>
+										<span class="sr-only">Viewer ranked outside the top 50</span>
+									</td>
+								</tr>
+							{/if}
 							<tr
 								class="lb-row"
 								class:lb-row-me={item.you}
@@ -363,6 +379,7 @@
 		--c: var(--gold);
 		--c-border: rgba(255, 204, 0, 0.5);
 		--c-glow: rgba(255, 204, 0, 0.2);
+		order: 2;
 		padding-top: 30px;
 		padding-bottom: 26px;
 	}
@@ -371,16 +388,17 @@
 		--c: var(--accent);
 		--c-border: rgba(58, 255, 255, 0.4);
 		--c-glow: rgba(0, 240, 255, 0.16);
+		order: 1;
 	}
 
 	.pod-third {
 		--c: var(--hot);
 		--c-border: rgba(255, 46, 166, 0.45);
 		--c-glow: rgba(255, 46, 166, 0.16);
+		order: 3;
 	}
 
 	.pod-me {
-		border-color: var(--accent-dim);
 		box-shadow:
 			inset 0 3px 0 var(--accent),
 			0 0 0 1px var(--accent-glow),
@@ -473,8 +491,8 @@
 		gap: 4px;
 	}
 
-	:global(.pod-clears .difficulty-gem),
-	:global(.lb-head .difficulty-gem) {
+	.pod-clears :global(.difficulty-gem),
+	.lb-head :global(.difficulty-gem) {
 		width: 14px;
 		height: 14px;
 	}
@@ -554,6 +572,17 @@
 
 	.lb-head th.lb-col-score {
 		padding-right: 22px;
+	}
+
+	.lb-gap-row td {
+		padding: 4px 6px;
+		border-top: 1px solid var(--border);
+		color: var(--text-2);
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		letter-spacing: 0.35em;
+		line-height: 1;
+		text-align: center;
 	}
 
 	.lb-row td {
@@ -712,7 +741,7 @@
 
 		.lb-col-rank,
 		.lb-head th.lb-col-rank {
-			width: 52px;
+			width: 64px;
 			padding-left: 14px;
 		}
 

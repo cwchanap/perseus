@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { OverallLeaderboardEntry, OverallLeaderboardResponse } from '@perseus/types';
+import '../layout.css';
+import '@fontsource/orbitron/900.css';
 import LeaderboardPage from './+page.svelte';
 
 vi.mock('$lib/services/api', () => ({
@@ -13,6 +15,20 @@ import { fetchOverallLeaderboard } from '$lib/services/api';
 // Valid 1x1 transparent PNG data URL for decodable avatar testing without network requests.
 const TRANSPARENT_PNG_DATA_URL =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+function makeRankedEntries(count: number): OverallLeaderboardEntry[] {
+	return Array.from({ length: count }, (_, index) => {
+		const rank = index + 1;
+		return {
+			rank,
+			player: { id: `ranked-${rank}`, name: `Ranked ${rank}`, avatarUrl: null },
+			score: 10000 - rank * 10,
+			easyClears: 20 - Math.min(rank, 15),
+			normalClears: 12 - Math.min(rank, 8),
+			hardClears: 8 - Math.min(rank, 5)
+		};
+	});
+}
 
 const MOCKUP_ENTRIES: OverallLeaderboardEntry[] = [
 	{
@@ -116,7 +132,7 @@ describe('Leaderboard page', () => {
 		expect(page.getByTestId('overall-leaderboard-table').query()).toBeNull();
 	});
 
-	it('renders 2-1-3 podium, semantic table rows, single YOU marker, and accessible opaque avatar', async () => {
+	it('keeps podium DOM order ranked while displaying 2-1-3, semantic rows, YOU marker, and avatar', async () => {
 		const originalWidth = window.innerWidth;
 		const originalHeight = window.innerHeight;
 		await page.viewport(1440, 900);
@@ -134,7 +150,23 @@ describe('Leaderboard page', () => {
 			const podiumNames = Array.from(
 				document.querySelectorAll('[data-testid="overall-leaderboard-podium"] .pod-name')
 			).map((el) => el.textContent?.trim());
-			expect(podiumNames).toEqual(['Lyra Quill', 'Orion Vega', 'Kai Nebula']);
+			expect(podiumNames).toEqual(['Orion Vega', 'Lyra Quill', 'Kai Nebula']);
+
+			const podiumCenterX = (selector: string) => {
+				const rect = document
+					.querySelector(`[data-testid="overall-leaderboard-podium"] ${selector}`)
+					?.getBoundingClientRect();
+				return rect ? rect.left + rect.width / 2 : Number.NaN;
+			};
+			expect(podiumCenterX('.pod-second')).toBeLessThan(podiumCenterX('.pod-first'));
+			expect(podiumCenterX('.pod-first')).toBeLessThan(podiumCenterX('.pod-third'));
+
+			const firstScore = document.querySelector(
+				'[data-testid="overall-leaderboard-podium"] .pod-first .pod-score'
+			);
+			expect(firstScore?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+				`Score ${(5200).toLocaleString()}`
+			);
 
 			const table = page.getByRole('table', { name: 'Overall rankings' });
 			await expect.element(table).toBeVisible();
@@ -165,13 +197,15 @@ describe('Leaderboard page', () => {
 			expect(miraCells[2]).toBe('9');
 			expect(miraCells[3]).toBe('6');
 			expect(miraCells[4]).toBe('3');
-			expect(miraCells[5]).toBe('4,060');
+			expect(miraCells[5]).toBe((4060).toLocaleString());
 
 			await expect.element(page.getByTestId('overall-leaderboard-me')).toHaveLength(1);
 			await expect
 				.element(page.getByTestId('overall-leaderboard-me'))
 				.toMatchTextContent('Nova Starling');
-			await expect.element(page.getByTestId('overall-leaderboard-me')).toMatchTextContent('2,650');
+			await expect
+				.element(page.getByTestId('overall-leaderboard-me'))
+				.toMatchTextContent((2650).toLocaleString());
 			await expect.element(page.getByTestId('overall-leaderboard-me')).toMatchTextContent('YOU');
 
 			const orionAvatar = document.querySelector(
@@ -185,8 +219,113 @@ describe('Leaderboard page', () => {
 			expect(orionAvatar?.getAttribute('aria-hidden')).toBe('true');
 			expect(orionName?.closest('[aria-hidden="true"]')).toBeNull();
 			expect(orionImg).not.toBeNull();
+			expect(orionImg!.getAttribute('loading')).toBe('lazy');
 			expect(getComputedStyle(orionImg!).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
 		} finally {
+			await page.viewport(originalWidth, originalHeight);
+		}
+	});
+
+	it('marks the jump to a viewer ranked outside the top 50', async () => {
+		vi.mocked(fetchOverallLeaderboard).mockResolvedValue({
+			entries: makeRankedEntries(50),
+			me: {
+				rank: 67,
+				player: { id: 'viewer-67', name: 'Viewer 67', avatarUrl: null },
+				score: 180,
+				easyClears: 1,
+				normalClears: 0,
+				hardClears: 0
+			}
+		});
+
+		render(LeaderboardPage);
+
+		await expect.element(page.getByTestId('overall-leaderboard-gap')).toBeVisible();
+		await expect
+			.element(page.getByTestId('overall-leaderboard-gap'))
+			.toMatchTextContent('Viewer ranked outside the top 50');
+
+		const rows = Array.from(
+			document.querySelectorAll<HTMLTableRowElement>(
+				'[data-testid="overall-leaderboard-table"] tbody tr'
+			)
+		);
+		const gapIndex = rows.findIndex(
+			(row) => row.getAttribute('data-testid') === 'overall-leaderboard-gap'
+		);
+		const meIndex = rows.findIndex(
+			(row) => row.getAttribute('data-testid') === 'overall-leaderboard-me'
+		);
+		expect(gapIndex).toBeGreaterThanOrEqual(1);
+		expect(meIndex).toBe(gapIndex + 1);
+		expect(rows[gapIndex - 1]?.textContent).toContain('#50');
+	});
+
+	it('keeps long mobile rank numbers clear of the player avatar', async () => {
+		const originalWidth = window.innerWidth;
+		const originalHeight = window.innerHeight;
+		await page.viewport(390, 844);
+		try {
+			vi.mocked(fetchOverallLeaderboard).mockResolvedValue({
+				entries: makeRankedEntries(50),
+				me: {
+					rank: 134,
+					player: { id: 'viewer-134', name: 'Viewer 134', avatarUrl: null },
+					score: 120,
+					easyClears: 1,
+					normalClears: 0,
+					hardClears: 0
+				}
+			});
+
+			render(LeaderboardPage);
+
+			await expect.element(page.getByTestId('overall-leaderboard-me')).toBeVisible();
+			await document.fonts.ready;
+
+			const row = document.querySelector<HTMLTableRowElement>(
+				'[data-testid="overall-leaderboard-me"]'
+			);
+			expect(row).not.toBeNull();
+			const rankCell = row?.querySelector<HTMLTableCellElement>('.lb-rank');
+			const avatar = row?.querySelector('.lb-ava');
+			expect(rankCell).not.toBeNull();
+			expect(avatar).not.toBeNull();
+
+			const range = document.createRange();
+			range.selectNodeContents(rankCell!);
+			const rankRect = range.getBoundingClientRect();
+			const avatarRect = avatar!.getBoundingClientRect();
+			expect(avatarRect.left - rankRect.right).toBeGreaterThanOrEqual(12);
+		} finally {
+			await page.viewport(originalWidth, originalHeight);
+		}
+	});
+
+	it('sizes leaderboard gems without leaking that sizing outside the component', async () => {
+		const originalWidth = window.innerWidth;
+		const originalHeight = window.innerHeight;
+		await page.viewport(1024, 768);
+		const foreignContainer = document.createElement('div');
+		foreignContainer.className = 'pod-clears';
+		const foreignGem = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		foreignGem.classList.add('difficulty-gem');
+		foreignContainer.append(foreignGem);
+		try {
+			render(LeaderboardPage);
+
+			await expect.element(page.getByTestId('overall-leaderboard-podium')).toBeVisible();
+			const leaderboardGem = document.querySelector(
+				'[data-testid="overall-leaderboard-podium"] .pod-clears .difficulty-gem'
+			);
+			expect(leaderboardGem).not.toBeNull();
+			expect(Number.parseFloat(getComputedStyle(leaderboardGem!).width)).toBe(14);
+
+			document.body.append(foreignContainer);
+			expect(Number.parseFloat(getComputedStyle(foreignGem).width)).not.toBe(14);
+		} finally {
+			foreignContainer.remove();
 			await page.viewport(originalWidth, originalHeight);
 		}
 	});
@@ -241,6 +380,38 @@ describe('Leaderboard page', () => {
 			page.getByTestId('overall-leaderboard-table').getByTestId('overall-leaderboard-me').query()
 		).toBeNull();
 	});
+
+	it.each([
+		{
+			entryIndex: 0,
+			podClass: 'pod-first',
+			borderColor: 'rgba(255, 204, 0, 0.5)',
+			medal: 'gold'
+		},
+		{
+			entryIndex: 2,
+			podClass: 'pod-third',
+			borderColor: 'rgba(255, 46, 166, 0.45)',
+			medal: 'pink'
+		}
+	])(
+		'preserves the $medal medal border when the viewer is on the podium',
+		async ({ entryIndex, podClass, borderColor }) => {
+			vi.mocked(fetchOverallLeaderboard).mockResolvedValue({
+				entries: MOCKUP_ENTRIES,
+				me: MOCKUP_ENTRIES[entryIndex]
+			});
+
+			render(LeaderboardPage);
+
+			await expect.element(page.getByTestId('overall-leaderboard-me')).toBeVisible();
+			const card = document.querySelector(
+				`[data-testid="overall-leaderboard-podium"] .${podClass}.pod-me`
+			);
+			expect(card).not.toBeNull();
+			expect(getComputedStyle(card!).borderTopColor).toBe(borderColor);
+		}
+	);
 
 	it('renders the empty state when there are no ranked players', async () => {
 		vi.mocked(fetchOverallLeaderboard).mockResolvedValue({ entries: [] });
