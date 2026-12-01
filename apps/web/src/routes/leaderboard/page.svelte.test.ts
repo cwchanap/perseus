@@ -298,6 +298,23 @@ describe('Leaderboard page', () => {
 			const rankRect = range.getBoundingClientRect();
 			const avatarRect = avatar!.getBoundingClientRect();
 			expect(avatarRect.left - rankRect.right).toBeGreaterThanOrEqual(12);
+
+			// The viewer gap row must not steal layout columns from the player cell at this width.
+			const playerCell = row?.querySelector<HTMLTableCellElement>('.lb-player-cell');
+			const scoreCell = row?.querySelector<HTMLTableCellElement>('.lb-col-score');
+			const name = row?.querySelector<HTMLElement>('.lb-name');
+			const youChip = row?.querySelector<HTMLElement>('.you-chip');
+			expect(playerCell).not.toBeNull();
+			expect(scoreCell).not.toBeNull();
+			expect(name).not.toBeNull();
+			expect(youChip).not.toBeNull();
+
+			const playerRect = playerCell!.getBoundingClientRect();
+			const scoreRect = scoreCell!.getBoundingClientRect();
+			expect(playerRect.width).toBeGreaterThan(150);
+			expect(name!.clientWidth).toBeGreaterThan(0);
+			expect(youChip!.getBoundingClientRect().right).toBeLessThanOrEqual(playerRect.right + 1);
+			expect(scoreRect.left).toBeGreaterThanOrEqual(playerRect.right - 1);
 		} finally {
 			await page.viewport(originalWidth, originalHeight);
 		}

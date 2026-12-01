@@ -207,7 +207,11 @@
 							{@const { displayName } = playerIdentity(item.entry.player.name)}
 							{#if item.gapBefore}
 								<tr class="lb-gap-row" data-testid="overall-leaderboard-gap">
-									<td colspan="6">
+									<td class="lb-gap-wide" colspan="6">
+										<span aria-hidden="true">···</span>
+										<span class="sr-only">Viewer ranked outside the top 50</span>
+									</td>
+									<td class="lb-gap-compact" colspan="3">
 										<span aria-hidden="true">···</span>
 										<span class="sr-only">Viewer ranked outside the top 50</span>
 									</td>
@@ -585,6 +589,10 @@
 		text-align: center;
 	}
 
+	.lb-gap-compact {
+		display: none;
+	}
+
 	.lb-row td {
 		padding: 12px 6px;
 		border-top: 1px solid var(--border);
@@ -737,6 +745,14 @@
 
 		.lb-col-diff {
 			display: none;
+		}
+
+		.lb-gap-wide {
+			display: none;
+		}
+
+		.lb-gap-compact {
+			display: table-cell;
 		}
 
 		.lb-col-rank,
