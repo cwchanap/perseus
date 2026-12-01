@@ -190,7 +190,7 @@ test.describe('Progression and leaderboards @smoke', () => {
 		await expect(
 			page.locator('nav:visible').getByRole('link', { name: 'Ranks', exact: true })
 		).toBeVisible();
-		await expect(page.getByTestId('overall-leaderboard-table')).toContainText('Top Scorer');
+		await expect(page.getByTestId('overall-leaderboard-podium')).toContainText('Top Scorer');
 		await expect(page.getByTestId('overall-leaderboard-me')).toContainText('142');
 
 		// Same pre-navigation drain: fonts still loading on the leaderboard

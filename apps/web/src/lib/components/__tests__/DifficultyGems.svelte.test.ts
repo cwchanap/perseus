@@ -25,4 +25,11 @@ describe('DifficultyGems', () => {
 		await expect.element(page.getByTestId('difficulty-gem')).toHaveLength(2);
 		expect(page.getByText('48').query()).toBeNull();
 	});
+
+	it('renders a single gem when singleGem is opted in', async () => {
+		render(DifficultyGems, { difficulty: 'hard', singleGem: true });
+
+		await expect.element(page.getByLabelText('Hard difficulty')).toBeVisible();
+		await expect.element(page.getByTestId('difficulty-gem')).toHaveLength(1);
+	});
 });
