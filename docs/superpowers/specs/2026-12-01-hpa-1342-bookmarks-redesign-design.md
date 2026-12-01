@@ -3,7 +3,7 @@
 **Linear:** [HPA-1342](https://linear.app/cwchanap/issue/HPA-1342/web-ui-redesign-bookmarks-page)  
 **Implementation plan:** [single-PR plan](../plans/2026-12-01-hpa-1342-bookmarks-redesign.md)  
 **Baseline:** `main` at `c2b3a678b5ac14d00bcb7936b683f52821bda858` (HPA-1340 / #190 and HPA-1341 / #191 merged).  
-**Status:** design only; no implementation or acceptance claimed.
+**Status:** design only; no implementation or acceptance claimed. Revised after [design review](https://github.com/cwchanap/perseus/pull/195#pullrequestreview-6137535120).
 
 ## Goal and scope
 
@@ -15,8 +15,9 @@ medium-priority task; HPA-1343 and HPA-1344 remain separate tickets.
 Both attachments on the Linear issue were inspected: the interactive
 `pages-mockup.html?page=bookmarks` (also `&state=empty` and
 `&state=signedout`) and the four-panel `pages-bookmarks.png`. The HTML is
-the reference for exact copy, spacing and responsive layout. The PNG is a
-visual cross-check. Do not add the mockup files or expiring attachment URLs
+the reference for copy, spacing and the 4/3/2-column responsive layout.
+Use the existing profile grid breakpoints rather than the illustrative
+shell's exact transition widths. The PNG is a visual cross-check. Do not add the mockup files or expiring attachment URLs
 to the repository.
 
 ## Existing behavior and ownership
@@ -57,22 +58,27 @@ and compact navigation below it. Do not redraw the mockup shell.
 
 - Header is present in every state: kicker **Saved for later**, title
   **Bookmarks**, subtitle **Puzzles you've bookmarked from the arcade.**
-- Pass the optional `badge` snippet to PageHeader and render the
-  `.arcade-chip` only when auth is authenticated, bookmark status is
-  loaded, and `families.length > 0`. Text: `N SAVED` (number of saved
-  families actually displayed, not variant count or a request counter).
+- Derive one route-local predicate from the existing stores:
+  `const populated = $derived(authenticated && $bookmarks.status === 'loaded' && $bookmarks.families.length > 0)`.
+  Use it both to gate the PageHeader `badge` snippet's `.arcade-chip`
+  and for the grid branch after auth/loading/load-error checks, with
+  the loaded-empty panel as the final else. Text: `N SAVED` from
+  `$bookmarks.families.length` (saved families, not variants or requests).
+  Do not repeat the visibility predicate or add count state.
   Hide the chip for empty, signed-out, auth/loading/idle and load-error
   states rather than showing a misleading zero. It updates reactively
   after a successful remove, remains unchanged during an in-flight or
   failed remove, and disappears after removal of the last family.
-- Keep `data-testid="bookmarks-grid"`. Use the reference's four equal
-  columns above 1100px, three at 761–1100px, and two at 760px and below,
-  with 18px gaps on wider screens and 12px at narrow widths. CSS grid
-  tracks use minmax(0, 1fr); do not stretch three cards to fill a four-column
-  row. Match the HTML breakpoints with route-local responsive utilities
-  or a scoped grid rule (e.g. min-[761px] / min-[1101px]); do not use the
-  existing global Gallery `.puzzle-grid` rules, which have different
-  responsibilities. No JS resize observer or breakpoint state.
+- Keep `data-testid="bookmarks-grid"`. Copy the existing Profile
+  PuzzleCard grid class string verbatim:
+  `grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-[18px] xl:grid-cols-4`.
+  This gives 2 columns below 640px, 3 from 640px to below 1280px, and 4
+  from 1280px, with 12px/18px gaps and equal minmax tracks. It matches
+  the reference at the required widths (390, 1024 and 1440) and keeps
+  the production card widths consistent with Profile. The different
+  illustrative mockup breakpoints (761/1101) are not a product requirement.
+  No new grid class/component, changes to Profile or global Gallery
+  `.puzzle-grid`, JS resize observer or breakpoint state.
 - Existing cards are the visual authority for artwork, badge location,
   title, and variant actions. Mockup gradients, category glyphs and
   illustrative piece counts are not new content requirements.
@@ -108,12 +114,15 @@ Existing browser-mode bookmark page tests cover auth/loading/error/retry,
 mutation, local/account clears and late stats updates; store tests cover
 membership/identity. Extend the route tests for the new count and CTA
 contracts and reuse the existing Gallery bookmark round-trip E2E including
-reload and axe. Use the real app in MCP browser acceptance for populated,
-empty and signed-out views at both 1440×900 and 390×844; check three columns
-at 1024px and actual four-column capacity with at least four families.
-Compare the approved HTML and PNG using matched data/content widths,
-not their illustrative shell or card internals. See the implementation
-plan for the precise checks.
+reload and axe. Execute that targeted Playwright test through an
+MCP-accessible runner for functional acceptance (it is currently untagged,
+not part of the automatic smoke lane). Keep separate MCP browser acceptance
+focused on real navigation and visual parity of populated, empty and
+signed-out views at 1440×900 and 390×844. Check the computed grid tracks at
+390/1024/1440px using the same three-family visual fixture; no fourth card
+or repeated mutation/reload flow. Compare the approved HTML and PNG using
+matched data/content widths, not their illustrative shell or card internals.
+See the implementation plan for the precise checks.
 
 Out of scope: bookmark persistence changes, API/DB, shared engine,
 NativeScript, new artwork/SFX, other redesigned pages, unrelated artwork

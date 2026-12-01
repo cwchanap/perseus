@@ -3,7 +3,7 @@
 **Linear:** [HPA-1342](https://linear.app/cwchanap/issue/HPA-1342/web-ui-redesign-bookmarks-page)  
 **Design:** [bookmarks redesign](../specs/2026-12-01-hpa-1342-bookmarks-redesign-design.md)  
 **Baseline:** `main` at `c2b3a678b5ac14d00bcb7936b683f52821bda858`, after merged profile/shared
-primitives (#190) and leaderboard (#191).
+primitives (#190) and leaderboard (#191). Revised after [design review](https://github.com/cwchanap/perseus/pull/195#pullrequestreview-6137535120).
 
 This is the implementation checklist for the same draft PR. All checkboxes
 are pending; only the design and plan are committed. Do not split the
@@ -21,12 +21,12 @@ ticket into a design PR followed by an implementation PR.
   and / respectively), and absent count. Preserve the signed-out assertion
   that bookmarks.load is not called.
 - [ ] Extend the populated case with three families (count is families,
-  not variants), header text, count hook, card membership, and existing
-  removal button semantics. In one reactive case publish a pending
-  removal, a failed mutation (membership remains), a successful removal
-  (count decrements), and removal of the last family (chip/grid gone,
-  empty CTA present). Use the existing mocked store's set method and
-  assert rendered state, not another implementation of store logic.
+  not variants), header text, 3 SAVED count hook, card membership, and
+  existing removal button semantics. In the same test publish one loaded
+  empty snapshot (families and IDs empty) using the existing mocked store's
+  set method; assert chip/grid disappear and the empty CTA links to /.
+  Pending and failed mutation membership behavior belongs to the existing
+  real store tests; do not repeat those phases with mocked state.
 - [ ] Extend current auth-loading, bookmark-loading and load-error
   assertions to prove count/empty/signed-out CTAs do not appear
   prematurely. Keep the retry and independent mutation alert checks.
@@ -38,12 +38,14 @@ ticket into a design PR followed by an implementation PR.
 ## 2. Implement the route presentation
 
 - [ ] Edit only `apps/web/src/routes/bookmarks/+page.svelte` for production
-  behavior. Import PageHeader, EmptyState and ICONS. Apply the centered
-  72rem wrapper and shared responsive spacing used by leaderboard/profile.
-  Replace the route's plain heading with PageHeader (kicker/title/subtitle
-  per design) and conditional badge snippet with `.arcade-chip` and
-  `bookmarks-count`. Use the reactive loaded/authenticated family count;
-  keep it hidden in all non-populated states.
+  behavior. Import PageHeader, EmptyState and ICONS. Copy the leaderboard
+  wrapper string: `mx-auto grid w-full max-w-[72rem] gap-4 px-4 pt-1 pb-12 md:gap-[22px] md:px-7 md:pt-2 md:pb-16`.
+  Replace the plain heading with PageHeader (kicker/title/subtitle per
+  design). Define `const populated = $derived(authenticated && $bookmarks.status === 'loaded' && $bookmarks.families.length > 0)`.
+  Gate the badge snippet's `.arcade-chip` / `bookmarks-count` on populated;
+  show `$bookmarks.families.length` SAVED. Use the same populated predicate
+  for the grid branch after the existing auth/loading/error branches,
+  with loaded-empty as the final else. No second predicate or count state.
 - [ ] Replace the plain empty/signed-out messages with EmptyState using
   ICONS.bookmark and its children snippet for the CTA link, styled
   `.arcade-btn`. Use resolve('/') and resolve('/login'); no click-handler
@@ -52,10 +54,12 @@ ticket into a design PR followed by an implementation PR.
   arcade-alert / arcade-alert-error plus arcade-btn-ghost for the existing
   retry. Preserve branch order, role, message/fallback, hooks and mutation
   alert condition. Do not move network logic out of the stores.
-- [ ] Change only the grid wrapper to the reference's 4/3/2 columns,
-  18/12px gaps and equal minmax tracks. Keep the keyed family loop,
-  bookmarked/pending/highestClearedDifficulty props and bookmarks.toggle
-  intact. No PuzzleCard, global styles, shell or native changes.
+- [ ] Copy Profile's existing grid class string verbatim:
+  `grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-[18px] xl:grid-cols-4`.
+  Preserve bookmarks-grid and the keyed family loop, bookmarked/pending/
+  highestClearedDifficulty props and bookmarks.toggle. No custom
+  breakpoints or shared grid abstraction; no changes to Profile,
+  PuzzleCard, global styles, shell or native.
 - [ ] Run focused unit tests, type check and lint. No extra shared
   components unless the existing ones demonstrably cannot meet the
   ticket; prefer route-local markup.
@@ -73,8 +77,9 @@ ticket into a design PR followed by an implementation PR.
   round-trip spec.
 - [ ] Make fixture requests deterministic in that existing case:
   use its existing mockFamilyThumbnail helper and mock the authenticated
-  player stats endpoint used by clearedDifficulties.load with a valid
-  empty stats page (check the current API contract); avoid incidental
+  player stats endpoint used by clearedDifficulties.load (GET
+  /api/player/stats with optional query string, respond with
+  `{ stats: [] }` and no nextCursor); avoid incidental
   real-backend thumbnail/stat failures. Preserve unrelated diagnostics
   and the existing accessible-name checks. Do not weaken axe or skip
   test failures to make the redesign pass.
@@ -82,11 +87,14 @@ ticket into a design PR followed by an implementation PR.
   `bun run --cwd apps/web test:unit -- src/routes/bookmarks/page.svelte.test.ts`;
   `bun run --cwd apps/web test:unit -- src/lib/stores/bookmarks.test.ts`;
   `bun run --cwd apps/web test:e2e -- gallery.spec.ts --grep 'gallery bookmark round-trip'`.
-  Use the existing Playwright harness and AGENTS.md setup. The existing
-  bookmark E2E is untagged (not automatically covered by the smoke lane),
-  so the explicit targeted run is required. Run the normal repository
-  Chromium smoke lane, applicable build/check/lint and unit tests/CI as
-  usual. Do not create a second smoke suite or add redundant reloads.
+  Use the existing Playwright harness and AGENTS.md setup. Execute the
+  targeted Playwright round-trip via an MCP-accessible execution
+  environment; that is the functional E2E acceptance evidence, not
+  another manual browser mutation sequence. The bookmark E2E is untagged
+  (not automatically covered by the smoke lane), so the explicit run
+  is required. Run the normal repository Chromium smoke lane, applicable
+  build/check/lint and unit tests/CI as usual. Do not create a second
+  smoke suite or add redundant reloads.
 
 ## 4. MCP-driven acceptance on the implemented web app
 
@@ -95,21 +103,19 @@ and existing E2E harness / fixture interception (not a standalone mockup
 or component render). No separate native or human acceptance. The same
 PR contains fixes for any acceptance failure.
 
-- [ ] **Functional E2E:** via MCP browser, use an authenticated deterministic
-  persona and valid UUID family/variant fixtures with real decodable
-  thumbnails; navigate via the real ArcadeShell Bookmarks control.
-  Verify three fixture families are displayed and count is 3 SAVED.
-  Remove a bookmark, verify count 2 and the correct card disappears,
-  reload and verify the updated membership/count from the same fixture
-  backing collection. Remove the remaining two and confirm no grid/count
-  and working Browse the arcade link. In a fresh anonymous context,
-  open Bookmarks from the real navigation and verify Sign in links to
-  /login (do not perform external Google login). The existing
-  Gallery E2E owns the add-from-gallery integration; no real account
-  mutation is required. Verify no unexpected page/console/network
-  errors; mock the actual session, player progression/stats, gallery,
-  bookmark and image responses as needed. Existing unit tests own the
-  pending/error matrix and local/account clear badge behavior.
+The functional round-trip in §3 must pass via MCP execution. The separate
+browser pass is only for navigation and visual parity; do not repeat
+add/remove/reload behavior already covered by that test.
+
+- [ ] Open Bookmarks through the actual ArcadeShell navigation: sidebar
+  at 1440px, compact menu at 390px. For each visual state use controlled
+  session and GET fixtures (authenticated populated, authenticated empty,
+  anonymous signed-out), valid UUID family/variant IDs, progression/stats
+  and decodable thumbnail fixtures as needed. Verify the route and
+  expected state are visible with no unexpected page/console/network
+  errors. No real account or external Google login; no repeated mutation
+  sequence. Unit tests cover the CTA hrefs, count reactivity and error/
+  loading states; the targeted E2E covers the actual Browse navigation.
 - [ ] **Visual parity:** compare the actual populated, empty and signed-out
   route screenshots at 1440×900 and 390×844 with the approved reference.
   Render the attached HTML with `?page=bookmarks&shot=1`,
@@ -126,9 +132,10 @@ PR contains fixes for any acceptance failure.
   the illustrative shell, and preserve existing PuzzleCard internals
   including the bottom-right bookmark location. Do not treat fixture
   artwork or mockup-only variant counts as production art requirements.
-- [ ] At 1440px assert four computed columns (add a fourth valid fixture
-  temporarily to prove it occupies the same row); at 1024px assert
-  three and at 390px assert two. At desktop/mobile verify no document
+- [ ] With the same three-family fixture, inspect
+  getComputedStyle(grid).gridTemplateColumns at 1440/1024/390px to assert
+  four/three/two tracks respectively. No fourth fixture is needed.
+  At desktop/mobile verify no document
   horizontal overflow, unclipped title/count and all card difficulty/
   bookmark controls remain visible and actionable. A single intermediate
   breakpoint geometry assertion is sufficient; no extra screenshot
@@ -136,7 +143,9 @@ PR contains fixes for any acceptance failure.
   redesigning the shared card.
 - [ ] Record the six final page-state screenshots and concise comparison/
   disposition in PR comments or transient test artifacts (not git).
-  Confirm both CTA routes, reactive count, existing tests, axe and
-  normal CI pass. No implementation/test result is claimed until run.
+  Record the targeted MCP-executed Playwright result alongside the
+  screenshots. Confirm the CTA hrefs/navigation, reactive count, existing
+  tests, axe and normal CI pass through the checks above, not a second
+  browser sequence. No implementation/test result is claimed until run.
   If backend scope changes, require full-stack MCP API-to-browser
   acceptance and reassess scope. Keep one PR and no new art/SFX.
