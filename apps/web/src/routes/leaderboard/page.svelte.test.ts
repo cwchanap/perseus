@@ -119,15 +119,16 @@ describe('Leaderboard page', () => {
 		await expect.element(page.getByTestId('leaderboard-title')).toHaveTextContent('Leaderboard');
 		await expect.element(page.getByTestId('overall-leaderboard-podium')).toMatchTextContent('Ace');
 		await expect.element(page.getByTestId('overall-leaderboard-podium')).toMatchTextContent('500');
-		for (const [difficulty, count] of [
-			['easy', '2'],
-			['normal', '1'],
-			['hard', '0']
+		for (const [difficulty, count, label] of [
+			['easy', '2', 'E'],
+			['normal', '1', 'N'],
+			['hard', '0', 'H']
 		]) {
-			const countElement = document.querySelector(
-				`[data-testid="overall-leaderboard-podium"] .pod-first .pod-clear-item:has([data-difficulty="${difficulty}"]) > span:last-child`
+			const item = document.querySelector(
+				`[data-testid="overall-leaderboard-podium"] .pod-first .pod-clear-item:has([data-difficulty="${difficulty}"])`
 			);
-			expect(countElement?.textContent?.trim()).toBe(count);
+			expect(item?.querySelector('.pod-clear-label')?.textContent?.trim()).toBe(label);
+			expect(item?.querySelector(':scope > span:last-child')?.textContent?.trim()).toBe(count);
 		}
 		expect(page.getByTestId('overall-leaderboard-table').query()).toBeNull();
 	});
@@ -221,6 +222,11 @@ describe('Leaderboard page', () => {
 			expect(orionImg).not.toBeNull();
 			expect(orionImg!.getAttribute('loading')).toBe('lazy');
 			expect(getComputedStyle(orionImg!).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+			await vi.waitFor(() => {
+				expect(orionImg!.complete).toBe(true);
+				expect(orionImg!.naturalWidth).toBeGreaterThan(0);
+				expect(getComputedStyle(orionImg!).visibility).toBe('visible');
+			});
 		} finally {
 			await page.viewport(originalWidth, originalHeight);
 		}
