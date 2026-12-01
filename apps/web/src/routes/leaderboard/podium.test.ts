@@ -58,44 +58,44 @@ describe('leaderboardLayout', () => {
 			expectedYouId: null
 		},
 		{
-			name: 'two-entry board puts #2 before #1',
+			name: 'two-entry board keeps ranking order',
 			board: { entries: makeEntries(2) },
-			expectedPodiumIds: ['p2', 'p1'],
+			expectedPodiumIds: ['p1', 'p2'],
 			expectedRowIds: [],
 			expectedYouId: null
 		},
 		{
-			name: 'three-entry board puts 2-1-3 with no rows',
+			name: 'three-entry board keeps ranking order with no rows',
 			board: { entries: makeEntries(3) },
-			expectedPodiumIds: ['p2', 'p1', 'p3'],
+			expectedPodiumIds: ['p1', 'p2', 'p3'],
 			expectedRowIds: [],
 			expectedYouId: null
 		},
 		{
 			name: '8-entry board with no viewer (signed out or unranked)',
 			board: { entries: eightEntries },
-			expectedPodiumIds: ['p2', 'p1', 'p3'],
+			expectedPodiumIds: ['p1', 'p2', 'p3'],
 			expectedRowIds: ['p4', 'p5', 'p6', 'p7', 'p8'],
 			expectedYouId: null
 		},
 		{
 			name: '8-entry board with viewer in table (#7)',
 			board: { entries: eightEntries, me: eightEntries[6] },
-			expectedPodiumIds: ['p2', 'p1', 'p3'],
+			expectedPodiumIds: ['p1', 'p2', 'p3'],
 			expectedRowIds: ['p4', 'p5', 'p6', 'p7', 'p8'],
 			expectedYouId: 'p7'
 		},
 		{
 			name: '8-entry board with viewer in podium (#1) marks card only without duplicate row',
 			board: { entries: eightEntries, me: eightEntries[0] },
-			expectedPodiumIds: ['p2', 'p1', 'p3'],
+			expectedPodiumIds: ['p1', 'p2', 'p3'],
 			expectedRowIds: ['p4', 'p5', 'p6', 'p7', 'p8'],
 			expectedYouId: 'p1'
 		},
 		{
 			name: '50-entry board with detached viewer outside top 50 appends viewer once',
 			board: { entries: fiftyEntries, me: detachedViewer },
-			expectedPodiumIds: ['p2', 'p1', 'p3'],
+			expectedPodiumIds: ['p1', 'p2', 'p3'],
 			expectedRowIds: [...fiftyEntries.slice(3).map((e) => e.player.id), 'p67'],
 			expectedYouId: 'p67'
 		}
@@ -121,6 +121,15 @@ describe('leaderboardLayout', () => {
 				(board.me?.player.id === item.entry.player.id ? board.me : undefined);
 			expect(item.entry).toEqual(source);
 		}
+	});
+
+	it('marks only a detached viewer row as separated from the top 50', () => {
+		const layout = leaderboardLayout({ entries: fiftyEntries, me: detachedViewer });
+		const viewerRow = layout.rows.at(-1);
+
+		expect(viewerRow?.you).toBe(true);
+		expect(viewerRow?.gapBefore).toBe(true);
+		expect(layout.rows.slice(0, -1).some((row) => row.gapBefore)).toBe(false);
 	});
 
 	it('does not mutate the input board or entries array', () => {
