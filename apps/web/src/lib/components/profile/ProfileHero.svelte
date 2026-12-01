@@ -125,9 +125,9 @@
 			</p>
 			<div class="mt-3.5 flex flex-wrap justify-center gap-2 md:justify-start">
 				<span class="meta-chip" data-testid="profile-join-date">
-					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-						><path d={ICONS.calendar} /></svg
-					>
+					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+						<path d={ICONS.calendar} />
+					</svg>
 					Joined {joined}
 				</span>
 				<span
@@ -162,8 +162,10 @@
 			<div class="big-stat big-stat-cyan">
 				<div class="big-stat-value">
 					{#if rank !== null}<span aria-hidden="true">#</span>{/if}<span
-						data-testid="profile-progression-rank">{rank ?? '—'}</span
+						data-testid="profile-progression-rank"
 					>
+						{rank ?? '—'}
+					</span>
 				</div>
 				<div class="big-stat-label">RANK</div>
 			</div>

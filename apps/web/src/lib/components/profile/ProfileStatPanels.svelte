@@ -94,18 +94,18 @@
 				accent="gold"
 				label={`${unlocked} of ${achievementsTotal} achievements unlocked`}
 			>
-				<span class="text-[1.3rem]" data-testid="profile-progression-achievements"
-					>{unlocked}<small class="text-[0.8rem] text-(--text-2)">/{achievementsTotal}</small></span
-				>
+				<span class="text-[1.3rem]" data-testid="profile-progression-achievements">
+					{unlocked}<small class="text-[0.8rem] text-(--text-2)">/{achievementsTotal}</small>
+				</span>
 			</ProgressRing>
 			<div>
 				<p class="text-[1.05rem] font-semibold text-(--text-1)">
 					{unlocked} of {achievementsTotal} unlocked
 				</p>
 				<span class="mastery-chip">
-					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-						><path d={ICONS.star} /></svg
-					>
+					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+						<path d={ICONS.star} />
+					</svg>
 					<span data-testid="profile-mastery-earned">{progression?.masteryEarned ?? 0}</span>
 					MASTERY
 				</span>
