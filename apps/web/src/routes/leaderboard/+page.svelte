@@ -158,14 +158,17 @@
 
 						<div class="pod-clears" aria-hidden="true">
 							<span class="pod-clear-item">
+								<span class="pod-clear-label">E</span>
 								<DifficultyGems difficulty="easy" singleGem />
 								<span>{item.entry.easyClears}</span>
 							</span>
 							<span class="pod-clear-item">
+								<span class="pod-clear-label">N</span>
 								<DifficultyGems difficulty="normal" singleGem />
 								<span>{item.entry.normalClears}</span>
 							</span>
 							<span class="pod-clear-item">
+								<span class="pod-clear-label">H</span>
 								<DifficultyGems difficulty="hard" singleGem />
 								<span>{item.entry.hardClears}</span>
 							</span>
@@ -483,6 +486,9 @@
 
 	.pod-clears {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		max-width: 100%;
 		gap: 12px;
 		color: var(--text-1);
 		font-family: var(--font-mono);
@@ -493,6 +499,12 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
+	}
+
+	.pod-clear-label {
+		color: var(--text-2);
+		font-size: 0.7rem;
+		letter-spacing: 0.08em;
 	}
 
 	.pod-clears :global(.difficulty-gem),
