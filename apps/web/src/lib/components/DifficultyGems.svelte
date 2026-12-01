@@ -5,6 +5,7 @@
 		difficulty: PuzzleDifficulty;
 		pieceCount?: number;
 		showPieceCount?: boolean;
+		singleGem?: boolean;
 	}
 
 	interface DifficultyPresentation {
@@ -19,10 +20,11 @@
 		hard: { label: 'Hard', gems: 3, accent: 'var(--gold)' }
 	};
 
-	let { difficulty, pieceCount, showPieceCount = true }: Props = $props();
+	let { difficulty, pieceCount, showPieceCount = true, singleGem = false }: Props = $props();
 
 	const presentation = $derived(difficultyPresentation[difficulty]);
-	const gemIndexes = $derived(Array.from({ length: presentation.gems }, (_, index) => index));
+	const gemCount = $derived(singleGem ? 1 : presentation.gems);
+	const gemIndexes = $derived(Array.from({ length: gemCount }, (_, index) => index));
 	const accessibleLabel = $derived(
 		pieceCount === undefined
 			? `${presentation.label} difficulty`

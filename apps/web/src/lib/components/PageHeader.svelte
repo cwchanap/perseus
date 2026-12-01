@@ -27,6 +27,6 @@
 		{/if}
 	</div>
 	{#if actions}
-		<div class="flex items-center gap-2.5">{@render actions()}</div>
+		<div class="flex max-w-full min-w-0 items-center gap-2.5">{@render actions()}</div>
 	{/if}
 </header>
