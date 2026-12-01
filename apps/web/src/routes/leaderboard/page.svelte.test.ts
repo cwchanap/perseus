@@ -103,9 +103,16 @@ describe('Leaderboard page', () => {
 		await expect.element(page.getByTestId('leaderboard-title')).toHaveTextContent('Leaderboard');
 		await expect.element(page.getByTestId('overall-leaderboard-podium')).toMatchTextContent('Ace');
 		await expect.element(page.getByTestId('overall-leaderboard-podium')).toMatchTextContent('500');
-		await expect.element(page.getByTestId('overall-leaderboard-podium')).toMatchTextContent('2');
-		await expect.element(page.getByTestId('overall-leaderboard-podium')).toMatchTextContent('1');
-		await expect.element(page.getByTestId('overall-leaderboard-podium')).toMatchTextContent('0');
+		for (const [difficulty, count] of [
+			['easy', '2'],
+			['normal', '1'],
+			['hard', '0']
+		]) {
+			const countElement = document.querySelector(
+				`[data-testid="overall-leaderboard-podium"] .pod-first .pod-clear-item:has([data-difficulty="${difficulty}"]) > span:last-child`
+			);
+			expect(countElement?.textContent?.trim()).toBe(count);
+		}
 		expect(page.getByTestId('overall-leaderboard-table').query()).toBeNull();
 	});
 
@@ -144,11 +151,21 @@ describe('Leaderboard page', () => {
 				.toBeVisible();
 			await expect.element(page.getByRole('columnheader', { name: 'Score' })).toBeVisible();
 
-			await expect.element(table).toMatchTextContent('Mira Flux');
-			await expect.element(table).toMatchTextContent('4,060');
-			await expect.element(table).toMatchTextContent('9');
-			await expect.element(table).toMatchTextContent('6');
-			await expect.element(table).toMatchTextContent('3');
+			const rows = Array.from(
+				document.querySelectorAll<HTMLTableRowElement>(
+					'[data-testid="overall-leaderboard-table"] tbody tr'
+				)
+			);
+			const miraRow = rows.find((row) => row.textContent?.includes('Mira Flux'));
+			expect(miraRow).toBeDefined();
+			const miraCells = Array.from(miraRow?.querySelectorAll('td') ?? []).map((cell) =>
+				cell.textContent?.replace(/\s+/g, ' ').trim()
+			);
+			expect(miraCells[0]).toBe('#4');
+			expect(miraCells[2]).toBe('9');
+			expect(miraCells[3]).toBe('6');
+			expect(miraCells[4]).toBe('3');
+			expect(miraCells[5]).toBe('4,060');
 
 			await expect.element(page.getByTestId('overall-leaderboard-me')).toHaveLength(1);
 			await expect
