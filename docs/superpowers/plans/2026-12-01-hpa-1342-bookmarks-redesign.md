@@ -5,9 +5,9 @@
 **Baseline:** `main` at `c2b3a678b5ac14d00bcb7936b683f52821bda858`, after merged profile/shared
 primitives (#190) and leaderboard (#191). Revised after [design review](https://github.com/cwchanap/perseus/pull/195#pullrequestreview-6137535120).
 
-This is the implementation checklist for the same draft PR. All checkboxes
-are pending; only the design and plan are committed. Do not split the
-ticket into a design PR followed by an implementation PR.
+This is the implementation checklist written before implementation; results are
+recorded in the same PR. Checkboxes are kept as the historical plan. Do not split
+the ticket into a design PR followed by an implementation PR.
 
 ## 1. Prepare and extend the existing route tests
 
