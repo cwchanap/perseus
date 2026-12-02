@@ -254,7 +254,7 @@ test.describe('Bookmarks', () => {
 		await expect(emptyPanel).toBeVisible();
 		await expect(page.getByTestId('puzzle-card')).toHaveCount(0);
 		await emptyPanel.getByRole('link', { name: 'Browse the arcade' }).click();
-		await expect(page).toHaveURL(/\/$/);
+		await expect(page).toHaveURL('/');
 		await expect(page.getByTestId('loading-state')).toBeHidden();
 		await expect(page.getByTestId('puzzle-card')).toHaveCount(1);
 	});
