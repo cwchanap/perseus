@@ -296,7 +296,9 @@ describe('Bookmarks Page', () => {
 
 		render(BookmarksPage);
 
-		await expect.element(page.getByRole('heading', { name: 'Bookmarks', level: 1 })).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { name: 'Bookmarks', level: 1, exact: true }))
+			.toBeVisible();
 		await expect.element(page.getByText('Saved for later', { exact: true })).toBeVisible();
 		await expect
 			.element(page.getByText("Puzzles you've bookmarked from the arcade.", { exact: true }))
