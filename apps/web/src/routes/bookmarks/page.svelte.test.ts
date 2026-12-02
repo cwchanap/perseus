@@ -190,15 +190,27 @@ describe('Bookmarks Page', () => {
 		render(BookmarksPage);
 
 		await expect.element(page.getByTestId('bookmarks-auth-loading')).toBeVisible();
+		expect(page.getByTestId('bookmarks-count').query()).toBeNull();
+		expect(page.getByTestId('bookmarks-empty').query()).toBeNull();
+		expect(page.getByTestId('bookmarks-sign-in').query()).toBeNull();
+		expect(page.getByRole('link', { name: 'Browse the arcade' }).query()).toBeNull();
+		expect(page.getByRole('link', { name: 'Sign in' }).query()).toBeNull();
 		expect(mockBookmarks.load).not.toHaveBeenCalled();
 	});
 
 	it('shows a sign-in prompt for anonymous players without loading bookmarks', async () => {
 		render(BookmarksPage);
 
+		const signInPanel = page.getByTestId('bookmarks-sign-in');
+		await expect.element(signInPanel).toBeVisible();
+		await expect.element(signInPanel.getByText('Sign in to see bookmarks')).toBeVisible();
 		await expect
-			.element(page.getByTestId('bookmarks-sign-in').getByRole('link', { name: 'Sign in' }))
+			.element(signInPanel.getByText('Your saved puzzles follow your account across devices.'))
 			.toBeVisible();
+		await expect
+			.element(signInPanel.getByRole('link', { name: 'Sign in' }))
+			.toHaveAttribute('href', '/login');
+		expect(page.getByTestId('bookmarks-count').query()).toBeNull();
 		expect(mockBookmarks.load).not.toHaveBeenCalled();
 	});
 
@@ -216,6 +228,11 @@ describe('Bookmarks Page', () => {
 		render(BookmarksPage);
 
 		await expect.element(page.getByTestId('bookmarks-loading')).toBeVisible();
+		expect(page.getByTestId('bookmarks-count').query()).toBeNull();
+		expect(page.getByTestId('bookmarks-empty').query()).toBeNull();
+		expect(page.getByTestId('bookmarks-sign-in').query()).toBeNull();
+		expect(page.getByRole('link', { name: 'Browse the arcade' }).query()).toBeNull();
+		expect(page.getByRole('link', { name: 'Sign in' }).query()).toBeNull();
 		await vi.waitFor(() => expect(mockBookmarks.load).toHaveBeenCalledOnce());
 	});
 
@@ -232,25 +249,70 @@ describe('Bookmarks Page', () => {
 
 		render(BookmarksPage);
 
-		await expect.element(page.getByTestId('bookmarks-empty')).toBeVisible();
+		const emptyPanel = page.getByTestId('bookmarks-empty');
+		await expect.element(emptyPanel).toBeVisible();
+		await expect.element(emptyPanel.getByText('No bookmarks yet')).toBeVisible();
+		await expect
+			.element(emptyPanel.getByText('Tap the bookmark icon on any puzzle to save it here.'))
+			.toBeVisible();
+		await expect
+			.element(emptyPanel.getByRole('link', { name: 'Browse the arcade' }))
+			.toHaveAttribute('href', '/');
+		expect(page.getByTestId('bookmarks-count').query()).toBeNull();
 	});
 
-	it('renders bookmarked families with store-driven card state', async () => {
+	it('renders bookmarked families with the header, saved count and store-driven cards', async () => {
+		const families = [makeFamily('f1'), makeFamily('f2'), makeFamily('f3')];
 		mockPlayerAuth.set(authenticatedAuth);
 		mockBookmarks.set({
 			accountId: 'player-1',
 			status: 'loaded',
-			families: [makeFamily('f1')],
-			ids: ['f1'],
+			families,
+			ids: families.map((family) => family.id),
 			error: null,
 			pendingIds: []
 		});
 
 		render(BookmarksPage);
 
-		await expect.element(page.getByTestId('bookmarks-grid')).toBeVisible();
-		await expect.element(page.getByTestId('puzzle-card-title')).toMatchTextContent('Puzzle f1');
-		await expect.element(page.getByRole('button', { name: 'Remove bookmark' })).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: 'Bookmarks', level: 1 })).toBeVisible();
+		await expect.element(page.getByText('Saved for later')).toBeVisible();
+		await expect
+			.element(page.getByText("Puzzles you've bookmarked from the arcade."))
+			.toBeVisible();
+		// Count is saved families, not their three variants each.
+		await expect.element(page.getByTestId('bookmarks-count')).toMatchTextContent('3 SAVED');
+
+		const grid = page.getByTestId('bookmarks-grid');
+		await expect.element(grid).toBeVisible();
+		await expect.element(grid.getByTestId('puzzle-card')).toHaveLength(3);
+		for (const family of families) {
+			await expect
+				.element(grid.getByRole('heading', { name: family.name, level: 3 }))
+				.toBeVisible();
+			await expect
+				.element(grid.getByRole('button', { name: `Remove bookmark: ${family.name}` }))
+				.toBeVisible();
+		}
+
+		// The store clears families and IDs together after the last successful
+		// removal; the chip and grid disappear and the empty CTA replaces them.
+		mockBookmarks.set({
+			accountId: 'player-1',
+			status: 'loaded',
+			families: [],
+			ids: [],
+			error: null,
+			pendingIds: []
+		});
+
+		await expect.poll(() => page.getByTestId('bookmarks-count').query()).toBeNull();
+		await expect.poll(() => page.getByTestId('bookmarks-grid').query()).toBeNull();
+		const emptyPanel = page.getByTestId('bookmarks-empty');
+		await expect.element(emptyPanel).toBeVisible();
+		await expect
+			.element(emptyPanel.getByRole('link', { name: 'Browse the arcade' }))
+			.toHaveAttribute('href', '/');
 	});
 
 	it('shows a mutation error banner even when bookmarks are loaded', async () => {
@@ -296,6 +358,11 @@ describe('Bookmarks Page', () => {
 		// The load failure renders once: no duplicate mutation-error banner.
 		expect(page.getByTestId('bookmarks-mutation-error').query()).toBeNull();
 		await expect.element(page.getByTestId('bookmarks-error')).toHaveAttribute('role', 'alert');
+		expect(page.getByTestId('bookmarks-count').query()).toBeNull();
+		expect(page.getByTestId('bookmarks-empty').query()).toBeNull();
+		expect(page.getByTestId('bookmarks-sign-in').query()).toBeNull();
+		expect(page.getByRole('link', { name: 'Browse the arcade' }).query()).toBeNull();
+		expect(page.getByRole('link', { name: 'Sign in' }).query()).toBeNull();
 		await page.getByTestId('bookmarks-retry').click();
 		expect(mockBookmarks.load).toHaveBeenCalledTimes(2);
 	});
