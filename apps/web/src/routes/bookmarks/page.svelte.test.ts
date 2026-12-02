@@ -186,6 +186,16 @@ describe('Bookmarks Page', () => {
 			user: null,
 			error: null
 		});
+		// A mid-session auth refresh keeps the loaded snapshot (same account),
+		// so the hidden count must not be gated by families alone.
+		mockBookmarks.set({
+			accountId: 'player-1',
+			status: 'loaded',
+			families: [makeFamily('f1')],
+			ids: ['f1'],
+			error: null,
+			pendingIds: []
+		});
 
 		render(BookmarksPage);
 
@@ -203,9 +213,15 @@ describe('Bookmarks Page', () => {
 
 		const signInPanel = page.getByTestId('bookmarks-sign-in');
 		await expect.element(signInPanel).toBeVisible();
-		await expect.element(signInPanel.getByText('Sign in to see bookmarks')).toBeVisible();
 		await expect
-			.element(signInPanel.getByText('Your saved puzzles follow your account across devices.'))
+			.element(signInPanel.getByText('Sign in to see bookmarks', { exact: true }))
+			.toBeVisible();
+		await expect
+			.element(
+				signInPanel.getByText('Your saved puzzles follow your account across devices.', {
+					exact: true
+				})
+			)
 			.toBeVisible();
 		await expect
 			.element(signInPanel.getByRole('link', { name: 'Sign in' }))
@@ -216,11 +232,12 @@ describe('Bookmarks Page', () => {
 
 	it('shows a loading state while bookmarks load', async () => {
 		mockPlayerAuth.set(authenticatedAuth);
+		// A refresh keeps the previous loaded snapshot while status is loading.
 		mockBookmarks.set({
 			accountId: 'player-1',
 			status: 'loading',
-			families: [],
-			ids: [],
+			families: [makeFamily('f1')],
+			ids: ['f1'],
 			error: null,
 			pendingIds: []
 		});
@@ -251,9 +268,13 @@ describe('Bookmarks Page', () => {
 
 		const emptyPanel = page.getByTestId('bookmarks-empty');
 		await expect.element(emptyPanel).toBeVisible();
-		await expect.element(emptyPanel.getByText('No bookmarks yet')).toBeVisible();
+		await expect.element(emptyPanel.getByText('No bookmarks yet', { exact: true })).toBeVisible();
 		await expect
-			.element(emptyPanel.getByText('Tap the bookmark icon on any puzzle to save it here.'))
+			.element(
+				emptyPanel.getByText('Tap the bookmark icon on any puzzle to save it here.', {
+					exact: true
+				})
+			)
 			.toBeVisible();
 		await expect
 			.element(emptyPanel.getByRole('link', { name: 'Browse the arcade' }))
@@ -276,12 +297,14 @@ describe('Bookmarks Page', () => {
 		render(BookmarksPage);
 
 		await expect.element(page.getByRole('heading', { name: 'Bookmarks', level: 1 })).toBeVisible();
-		await expect.element(page.getByText('Saved for later')).toBeVisible();
+		await expect.element(page.getByText('Saved for later', { exact: true })).toBeVisible();
 		await expect
-			.element(page.getByText("Puzzles you've bookmarked from the arcade."))
+			.element(page.getByText("Puzzles you've bookmarked from the arcade.", { exact: true }))
 			.toBeVisible();
 		// Count is saved families, not their three variants each.
-		await expect.element(page.getByTestId('bookmarks-count')).toMatchTextContent('3 SAVED');
+		const count = page.getByTestId('bookmarks-count');
+		await expect.element(count).toBeVisible();
+		await expect.element(count).toHaveTextContent('3 SAVED');
 
 		const grid = page.getByTestId('bookmarks-grid');
 		await expect.element(grid).toBeVisible();
@@ -341,11 +364,13 @@ describe('Bookmarks Page', () => {
 
 	it('shows the store error with a retry that reloads', async () => {
 		mockPlayerAuth.set(authenticatedAuth);
+		// A failed refresh preserves the previous families, so hiding the count
+		// must not depend on an empty families array.
 		mockBookmarks.set({
 			accountId: 'player-1',
 			status: 'error',
-			families: [],
-			ids: [],
+			families: [makeFamily('f1')],
+			ids: ['f1'],
 			error: 'Failed to load bookmarks',
 			pendingIds: []
 		});
