@@ -164,6 +164,7 @@ test.describe('Bookmarks', () => {
 			}
 		});
 		await mockFamilyList(page, [family]);
+		await mockFamilyThumbnail(page, family.id);
 		await page.route(/\/api\/auth\/session(?:\?.*)?$/, (route) =>
 			route.fulfill({
 				json: {
@@ -191,6 +192,11 @@ test.describe('Bookmarks', () => {
 					masteryEarned: 0
 				}
 			})
+		);
+		// clearedDifficulties.load() (Gallery and Bookmarks) reads the player's
+		// stats page; an empty first page with no cursor is a complete load.
+		await page.route(/\/api\/player\/stats(?:\?.*)?$/, (route) =>
+			route.fulfill({ json: { stats: [] } })
 		);
 
 		// In-memory bookmark collection shared by GET/PUT/DELETE for the test
@@ -229,19 +235,28 @@ test.describe('Bookmarks', () => {
 		await expect(page).toHaveURL(/\/bookmarks$/);
 		await expect(page.getByTestId('bookmarks-grid').getByTestId('puzzle-card')).toHaveCount(1);
 		await expect(page.getByTestId('puzzle-card-title')).toHaveText(family.name);
+		await expect(page.getByTestId('bookmarks-count')).toHaveText('1 SAVED');
 
 		// Reload; the mocked GET rehydrates the bookmark.
 		await page.reload();
 		await expect(page.getByTestId('bookmarks-grid').getByTestId('puzzle-card')).toHaveCount(1);
 		await expect(page.getByTestId('puzzle-card-title')).toHaveText(family.name);
+		await expect(page.getByTestId('bookmarks-count')).toHaveText('1 SAVED');
 
 		// The populated bookmarks page and shell nav pass the axe scan.
 		await assertPageAccessible(page, { label: 'bookmarks' });
 
-		// Unbookmark from the bookmarks page; the family disappears.
+		// Unbookmark from the bookmarks page; the family and saved count
+		// disappear and the empty panel offers the real Gallery destination.
 		await page.getByTestId('card-bookmark').click();
-		await expect(page.getByTestId('bookmarks-empty')).toBeVisible();
+		await expect(page.getByTestId('bookmarks-count')).toHaveCount(0);
+		const emptyPanel = page.getByTestId('bookmarks-empty');
+		await expect(emptyPanel).toBeVisible();
 		await expect(page.getByTestId('puzzle-card')).toHaveCount(0);
+		await emptyPanel.getByRole('link', { name: 'Browse the arcade' }).click();
+		await expect(page).toHaveURL(/\/$/);
+		await expect(page.getByTestId('loading-state')).toBeHidden();
+		await expect(page.getByTestId('puzzle-card')).toHaveCount(1);
 	});
 });
 
