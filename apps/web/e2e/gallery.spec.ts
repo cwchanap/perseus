@@ -253,10 +253,16 @@ test.describe('Bookmarks', () => {
 		const emptyPanel = page.getByTestId('bookmarks-empty');
 		await expect(emptyPanel).toBeVisible();
 		await expect(page.getByTestId('puzzle-card')).toHaveCount(0);
-		await emptyPanel.getByRole('link', { name: 'Browse the arcade' }).click();
+		await settleRequestAround(
+			page,
+			{ url: /\/api\/puzzle-families(?:\?.*)?$/, method: 'GET' },
+			() => emptyPanel.getByRole('link', { name: 'Browse the arcade' }).click()
+		);
 		await expect(page).toHaveURL('/');
 		await expect(page.getByTestId('loading-state')).toBeHidden();
-		await expect(page.getByTestId('puzzle-card')).toHaveCount(1);
+		const galleryCard = page.getByTestId('puzzle-card');
+		await expect(galleryCard).toHaveCount(1);
+		await expect(galleryCard.getByTestId('card-bookmark')).toHaveAttribute('aria-pressed', 'false');
 	});
 });
 

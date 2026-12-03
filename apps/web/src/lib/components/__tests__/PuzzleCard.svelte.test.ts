@@ -435,7 +435,7 @@ describe('PuzzleCard', () => {
 		['1:1', 'ready'],
 		['4:3', 'processing']
 	] as const)(
-		'keeps the two-line title clear of the category badge at the 171px Bookmarks/Profile footprint (%s, %s)',
+		'keeps the two-line title clear of the category badge at the 173px Bookmarks/Profile footprint (%s, %s)',
 		async (aspectRatio, status) => {
 			const originalWidth = window.innerWidth;
 			const originalHeight = window.innerHeight;
@@ -448,8 +448,8 @@ describe('PuzzleCard', () => {
 				inner.bottom <= outer.bottom;
 			const rectOf = (testId: string) => page.getByTestId(testId).element().getBoundingClientRect();
 			try {
-				// /bookmarks and /profile both use grid-cols-2 gap-4 at 390px:
-				// (390 - 2*18 padding - 16 gap) / 2 = 171px cards.
+				// /bookmarks and /profile both use grid-cols-2 gap-3 at 390px:
+				// (390 - 2*16 padding - 12 gap) / 2 = 173px cards.
 				await page.viewport(390, 844);
 
 				const onBookmarkToggle = vi.fn();
@@ -477,7 +477,7 @@ describe('PuzzleCard', () => {
 					onBookmarkToggle
 				});
 				const card = (await page.getByTestId('puzzle-card').element()) as HTMLElement;
-				card.style.width = '171px';
+				card.style.width = '173px';
 				await loadProductionFonts();
 
 				const art = rectOf('puzzle-card-art');
@@ -499,7 +499,7 @@ describe('PuzzleCard', () => {
 					expect(intersects(stack, bookmark)).toBe(false);
 					expect(containedBy(stack, art)).toBe(true);
 				} else {
-					// 171px is above the ~164px cramped threshold: the overlay
+					// 173px is above the ~164px cramped threshold: the overlay
 					// keeps the original centered 0.7rem label, which still
 					// clears the tightened two-line title.
 					const overlay = (await page.getByTestId('card-status-overlay').element()) as HTMLElement;

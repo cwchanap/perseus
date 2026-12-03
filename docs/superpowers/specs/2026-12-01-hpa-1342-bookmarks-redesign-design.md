@@ -3,7 +3,7 @@
 **Linear:** [HPA-1342](https://linear.app/cwchanap/issue/HPA-1342/web-ui-redesign-bookmarks-page)  
 **Implementation plan:** [single-PR plan](../plans/2026-12-01-hpa-1342-bookmarks-redesign.md)  
 **Baseline:** `main` at `c2b3a678b5ac14d00bcb7936b683f52821bda858` (HPA-1340 / #190 and HPA-1341 / #191 merged).  
-**Status:** design only; no implementation or acceptance claimed. Revised after [design review](https://github.com/cwchanap/perseus/pull/195#pullrequestreview-6137535120).
+**Status:** Implementation included on this branch. Revised after [design review](https://github.com/cwchanap/perseus/pull/195#pullrequestreview-6137535120).
 
 ## Goal and scope
 
@@ -85,15 +85,15 @@ and compact navigation below it. Do not redraw the mockup shell.
 
 ### State rendering (existing branch precedence)
 
-| State | Presentation |
-| --- | --- |
-| Auth loading | Header, no count; arcade panel with existing “Checking session…” status. No unauthenticated CTA flicker or card leakage. |
-| Not authenticated | Header and EmptyState with bookmark icon, “Sign in to see bookmarks”, “Your saved puzzles follow your account across devices.”, cyan `Sign in` link using `resolve('/login')`. No bookmark load. |
-| Authenticated, bookmarks idle/loading | Header, no count; arcade panel with existing “Loading bookmarks…” status. No empty-state flash. |
-| Authenticated, load error | Header, no count; shared error alert with existing message/fallback and ghost `Try again` button calling the existing `bookmarks.load()`. |
-| Authenticated, loaded empty | Header, no count; EmptyState with bookmark icon, “No bookmarks yet”, “Tap the bookmark icon on any puzzle to save it here.”, cyan `Browse the arcade` link using `resolve('/')`. |
-| Authenticated, loaded populated | Header with count and responsive grid of existing PuzzleCard instances. |
-| Mutation error | Keep the current independent error banner condition and alert semantics; style it with arcade-alert / arcade-alert-error without duplicating a load error or hiding cards/count. |
+| State                                 | Presentation                                                                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Auth loading                          | Header, no count; arcade panel with existing “Checking session…” status. No unauthenticated CTA flicker or card leakage.                                                                         |
+| Not authenticated                     | Header and EmptyState with bookmark icon, “Sign in to see bookmarks”, “Your saved puzzles follow your account across devices.”, cyan `Sign in` link using `resolve('/login')`. No bookmark load. |
+| Authenticated, bookmarks idle/loading | Header, no count; arcade panel with existing “Loading bookmarks…” status. No empty-state flash.                                                                                                  |
+| Authenticated, load error             | Header, no count; shared error alert with existing message/fallback and ghost `Try again` button calling the existing `bookmarks.load()`.                                                        |
+| Authenticated, loaded empty           | Header, no count; EmptyState with bookmark icon, “No bookmarks yet”, “Tap the bookmark icon on any puzzle to save it here.”, cyan `Browse the arcade` link using `resolve('/')`.                 |
+| Authenticated, loaded populated       | Header with count and responsive grid of existing PuzzleCard instances.                                                                                                                          |
+| Mutation error                        | Keep the current independent error banner condition and alert semantics; style it with arcade-alert / arcade-alert-error without duplicating a load error or hiding cards/count.                 |
 
 Keep the existing `bookmarks-auth-loading`, `bookmarks-sign-in`,
 `bookmarks-loading`, `bookmarks-error`, `bookmarks-retry`,
