@@ -230,28 +230,31 @@ describe('Bookmarks Page', () => {
 		expect(mockBookmarks.load).not.toHaveBeenCalled();
 	});
 
-	it('shows a loading state while bookmarks load', async () => {
-		mockPlayerAuth.set(authenticatedAuth);
-		// A refresh keeps the previous loaded snapshot while status is loading.
-		mockBookmarks.set({
-			accountId: 'player-1',
-			status: 'loading',
-			families: [makeFamily('f1')],
-			ids: ['f1'],
-			error: null,
-			pendingIds: []
-		});
+	it.each(['idle', 'loading'] as const)(
+		'shows a loading state while bookmarks load (%s)',
+		async (status) => {
+			mockPlayerAuth.set(authenticatedAuth);
+			// A refresh keeps the previous loaded snapshot while status is loading.
+			mockBookmarks.set({
+				accountId: 'player-1',
+				status,
+				families: [makeFamily('f1')],
+				ids: ['f1'],
+				error: null,
+				pendingIds: []
+			});
 
-		render(BookmarksPage);
+			render(BookmarksPage);
 
-		await expect.element(page.getByTestId('bookmarks-loading')).toBeVisible();
-		expect(page.getByTestId('bookmarks-count').query()).toBeNull();
-		expect(page.getByTestId('bookmarks-empty').query()).toBeNull();
-		expect(page.getByTestId('bookmarks-sign-in').query()).toBeNull();
-		expect(page.getByRole('link', { name: 'Browse the arcade' }).query()).toBeNull();
-		expect(page.getByRole('link', { name: 'Sign in' }).query()).toBeNull();
-		await vi.waitFor(() => expect(mockBookmarks.load).toHaveBeenCalledOnce());
-	});
+			await expect.element(page.getByTestId('bookmarks-loading')).toBeVisible();
+			expect(page.getByTestId('bookmarks-count').query()).toBeNull();
+			expect(page.getByTestId('bookmarks-empty').query()).toBeNull();
+			expect(page.getByTestId('bookmarks-sign-in').query()).toBeNull();
+			expect(page.getByRole('link', { name: 'Browse the arcade' }).query()).toBeNull();
+			expect(page.getByRole('link', { name: 'Sign in' }).query()).toBeNull();
+			await vi.waitFor(() => expect(mockBookmarks.load).toHaveBeenCalledOnce());
+		}
+	);
 
 	it('shows an empty state for a player with no bookmarks', async () => {
 		mockPlayerAuth.set(authenticatedAuth);
@@ -362,6 +365,7 @@ describe('Bookmarks Page', () => {
 			.element(page.getByTestId('bookmarks-mutation-error'))
 			.toHaveAttribute('role', 'alert');
 		await expect.element(page.getByTestId('bookmarks-grid')).toBeVisible();
+		await expect.element(page.getByTestId('bookmarks-count')).toHaveTextContent('1 SAVED');
 	});
 
 	it('shows the store error with a retry that reloads', async () => {
