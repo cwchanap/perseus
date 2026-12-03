@@ -253,6 +253,7 @@ test.describe('Bookmarks', () => {
 		const emptyPanel = page.getByTestId('bookmarks-empty');
 		await expect(emptyPanel).toBeVisible();
 		await expect(page.getByTestId('puzzle-card')).toHaveCount(0);
+		await assertPageAccessible(page, { label: 'bookmarks-empty' });
 		await settleRequestAround(
 			page,
 			{ url: /\/api\/puzzle-families(?:\?.*)?$/, method: 'GET' },
