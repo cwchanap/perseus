@@ -184,17 +184,23 @@ describe('createImageSelection', () => {
 		const decodes = stubDecode();
 		stubCanvasPreview(true);
 		vi.spyOn(console, 'error').mockImplementation(() => {});
-		const selection = createImageSelection({ retainBitmap: true, onDecodeError: vi.fn() });
+		const onError = vi.fn();
+		const selection = createImageSelection({ retainBitmap: true, onDecodeError: onError });
+		const file = stubFile();
 		const bitmap = fakeBitmap();
 
-		const pending = selection.select(stubFile());
+		const pending = selection.select(file);
 		decodes[0].resolve(bitmap);
 		expect(await pending).toBe(true);
 		expect(selection.status).toBe('preview-failed');
+		expect(selection.file).toBe(file);
+		expect(onError).not.toHaveBeenCalled();
 		expect(selection.bitmap).toBe(bitmap);
-		expect(bitmap.close).not.toHaveBeenCalled();
+		expect(bitmap.close).toHaveBeenCalledTimes(0);
 
+		// The helper still owns the bitmap; disposal releases it exactly once.
 		selection.dispose();
+		expect(bitmap.close).toHaveBeenCalledTimes(1);
 	});
 
 	it('decode failure resets to idle and reports the error once', async () => {
@@ -283,6 +289,8 @@ describe('createImageSelection', () => {
 
 		decodes[0].resolve(staleBitmap);
 		expect(await stale).toBe(false);
+		// B is still pending, yet the current selection is already B's.
+		expect(selection.file).toBe(currentFile);
 		expect(staleBitmap.close).toHaveBeenCalledTimes(1);
 		expect(selection.bitmap).toBeNull();
 		expect(selection.previewUrl).toBeNull();
