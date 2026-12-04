@@ -57,10 +57,36 @@ function idleLabel(): HTMLLabelElement {
 	return document.querySelector('label[for="picker-input"]')!;
 }
 
-function selectFiles(input: HTMLInputElement, files: File[]) {
-	Object.defineProperty(input, 'files', { value: files, configurable: true });
+/** Real FileList assignment so the native value-clearing behaviour is exercised. */
+function setInputFiles(input: HTMLInputElement, files: File[]) {
+	const transfer = new DataTransfer();
+	for (const file of files) transfer.items.add(file);
+	input.files = transfer.files;
+}
+
+function dispatchChange(input: HTMLInputElement) {
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 }
+
+// Anything whose presence around the Remove button would make it accidentally
+// activatable or mis-associated.
+const INTERACTIVE_ANCESTOR = [
+	'button',
+	'a',
+	'input',
+	'select',
+	'textarea',
+	'summary',
+	'label',
+	'[role="button"]',
+	'[role="link"]',
+	'[role="checkbox"]',
+	'[role="radio"]',
+	'[role="textbox"]',
+	'[role="menuitem"]',
+	'[role="tab"]',
+	'[role="option"]'
+].join(', ');
 
 describe('PuzzleImagePicker', () => {
 	it('associates the input with the required label as its exact accessible name', async () => {
@@ -69,8 +95,10 @@ describe('PuzzleImagePicker', () => {
 			pickerProps({ helperText: 'PNG or JPEG up to 10 MB', onSelect: vi.fn() })
 		);
 
-		const input = await page.getByLabelText('Choose an image').element();
-		expect((input as HTMLInputElement).type).toBe('file');
+		const input = (await page.getByLabelText('Choose an image').element()) as HTMLInputElement;
+		expect(input.type).toBe('file');
+		// Native association: the visible label element is the input's label.
+		expect(Array.from(input.labels ?? [])).toContain(idleLabel());
 		expect(input.getAttribute('aria-labelledby')).toBe('picker-input-title');
 		expect(document.getElementById('picker-input-title')?.textContent).toBe('Choose an image');
 		expect(input.getAttribute('aria-describedby')).toBe('picker-input-helper');
@@ -86,6 +114,8 @@ describe('PuzzleImagePicker', () => {
 		expect(inputs).toHaveLength(1);
 		const input = inputs[0] as HTMLInputElement;
 		expect(input.getAttribute('aria-labelledby')).toBe('picker-input-title');
+		// The referenced element must exist — a dangling ID would still satisfy the attribute.
+		expect(document.getElementById('picker-input-title')?.textContent).toBe('Choose an image');
 
 		const style = getComputedStyle(input);
 		expect(style.display).not.toBe('none');
@@ -113,17 +143,19 @@ describe('PuzzleImagePicker', () => {
 
 	it('keeps input and label mounted but hidden and unfocusable outside idle', async () => {
 		const view = await render(PuzzleImagePicker, pickerProps({ onSelect: vi.fn() }));
+		const input = fileInput();
+		const label = idleLabel();
 		const statuses: ImageSelectionStatus[] = ['probing', 'ready', 'preview-failed'];
 
 		for (const status of statuses) {
 			await view.rerender({ status, fileName: 'pic.png', previewUrl: null });
 
-			const input = await page.getByLabelText('Choose an image').element();
-			const label = idleLabel();
+			// The very nodes captured in idle — a hidden replacement would fail here.
+			expect(await page.getByLabelText('Choose an image').element()).toBe(input);
 			expect(input.hasAttribute('hidden')).toBe(true);
 			expect(label.hasAttribute('hidden')).toBe(true);
-			await expect.element(page.getByLabelText('Choose an image')).not.toBeVisible();
-			await expect.element(page.getByText('Choose an image')).not.toBeVisible();
+			expect(getComputedStyle(input).display).toBe('none');
+			expect(getComputedStyle(label).display).toBe('none');
 
 			input.focus();
 			expect(document.activeElement).not.toBe(input);
@@ -132,14 +164,15 @@ describe('PuzzleImagePicker', () => {
 		}
 	});
 
-	it('moves keyboard focus to Remove after a selection and keeps it across filled states', async () => {
+	it('moves keyboard focus to Remove and keeps it across filled states', async () => {
 		const onSelect = vi.fn();
 		const view = await render(PuzzleImagePicker, pickerProps({ onSelect }));
 		const file = stubFile();
 
 		const input = fileInput();
 		input.focus();
-		selectFiles(input, [file]);
+		setInputFiles(input, [file]);
+		dispatchChange(input);
 		expect(onSelect).toHaveBeenCalledTimes(1);
 		expect(onSelect).toHaveBeenCalledWith(file);
 
@@ -158,7 +191,10 @@ describe('PuzzleImagePicker', () => {
 			pickerProps({ status: 'ready', fileName: 'pic.png', previewUrl: THUMB_DATA_URL, onClear })
 		);
 
-		await removeButton().click();
+		const remove = removeButton();
+		remove.focus();
+		expect(document.activeElement).toBe(remove);
+		remove.click();
 		expect(onClear).toHaveBeenCalledTimes(1);
 
 		await view.rerender({ status: 'idle', fileName: null, previewUrl: null });
@@ -193,14 +229,19 @@ describe('PuzzleImagePicker', () => {
 		const file = stubFile();
 
 		const input = fileInput();
-		selectFiles(input, [file]);
+		setInputFiles(input, [file]);
+		expect(input.value).not.toBe('');
+		dispatchChange(input);
 		expect(onSelect).toHaveBeenCalledTimes(1);
+		expect(onSelect).toHaveBeenCalledWith(file);
+		// The picker reset the input so the same file can be picked again.
 		expect(input.value).toBe('');
 
 		await view.rerender({ status: 'probing', fileName: file.name });
 		await view.rerender({ status: 'idle', fileName: null, previewUrl: null });
 
-		selectFiles(input, [file]);
+		setInputFiles(input, [file]);
+		dispatchChange(input);
 		expect(onSelect).toHaveBeenCalledTimes(2);
 		expect(onSelect).toHaveBeenNthCalledWith(2, file);
 	});
@@ -208,26 +249,24 @@ describe('PuzzleImagePicker', () => {
 	it('disabled picker neither mutates the input nor notifies the owner', async () => {
 		const onSelect = vi.fn();
 		const onClear = vi.fn();
-		await render(
+		const view = await render(
 			PuzzleImagePicker,
-			pickerProps({
-				disabled: true,
-				status: 'ready',
-				fileName: 'pic.png',
-				previewUrl: THUMB_DATA_URL,
-				onSelect,
-				onClear
-			})
+			pickerProps({ disabled: true, onSelect, onClear })
 		);
 
+		// A change while disabled and idle: no selection and the input keeps its value.
 		const input = fileInput();
 		input.focus();
-		selectFiles(input, [stubFile()]);
+		setInputFiles(input, [stubFile()]);
+		expect(input.value).not.toBe('');
+		dispatchChange(input);
 		expect(onSelect).not.toHaveBeenCalled();
+		expect(input.value).not.toBe('');
 
+		await view.rerender({ status: 'ready', fileName: 'pic.png', previewUrl: THUMB_DATA_URL });
 		const remove = removeButton();
 		expect(remove.hasAttribute('disabled')).toBe(true);
-		remove.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		remove.click();
 		expect(onClear).not.toHaveBeenCalled();
 	});
 
@@ -240,8 +279,8 @@ describe('PuzzleImagePicker', () => {
 		const remove = await page.getByRole('button', { name: 'Remove image' }).element();
 		expect(remove.getAttribute('type')).toBe('button');
 		expect(remove.getAttribute('aria-label')).toBe('Remove image');
-		expect(remove.closest('label')).toBeNull();
-		expect(remove.parentElement?.closest('a, button, input, select, textarea')).toBeNull();
+		// closest() includes the button itself, so start from its parent.
+		expect(remove.parentElement?.closest(INTERACTIVE_ANCESTOR)).toBeNull();
 	});
 
 	it('reports an empty change as a null selection', async () => {
@@ -249,7 +288,6 @@ describe('PuzzleImagePicker', () => {
 		await render(PuzzleImagePicker, pickerProps({ onSelect }));
 
 		fileInput().dispatchEvent(new Event('change', { bubbles: true }));
-
 		expect(onSelect).toHaveBeenCalledTimes(1);
 		expect(onSelect).toHaveBeenCalledWith(null);
 	});
