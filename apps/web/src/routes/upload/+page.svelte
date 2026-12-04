@@ -4,11 +4,9 @@
 	import { ApiError, createPlayerPuzzle, getGoogleLoginUrl } from '$lib/services/api';
 	import { playerAuth } from '$lib/stores/playerAuth';
 	import { PUZZLE_CATEGORIES, type PuzzleCategory } from '$lib/constants/categories';
-	import {
-		decodePuzzleImage,
-		createImagePreviewDataUrl,
-		normalizePuzzleImageFile
-	} from '$lib/services/puzzleImage';
+	import { normalizePuzzleImageFile } from '$lib/services/puzzleImage';
+	import { createImageSelection } from '$lib/services/createImageSelection.svelte';
+	import PuzzleImagePicker from '$lib/components/PuzzleImagePicker.svelte';
 	import {
 		DEFAULT_PUZZLE_ASPECT_RATIO,
 		MAX_IMAGE_DIMENSION,
@@ -22,120 +20,41 @@
 		'4:3': '4:3 Landscape',
 		'3:4': '3:4 Portrait'
 	};
-	const ASPECT_STYLE: Record<PuzzleAspectRatio, string> = {
-		'1:1': 'aspect-ratio: 1 / 1;',
-		'4:3': 'aspect-ratio: 4 / 3;',
-		'3:4': 'aspect-ratio: 3 / 4;'
-	};
 
 	let name = $state('');
 	let category: PuzzleCategory | '' = $state('');
 	let aspectRatio = $state<PuzzleAspectRatio>(DEFAULT_PUZZLE_ASPECT_RATIO);
-	let imageFile: File | null = $state(null);
-	let imagePreview: string | null = $state(null);
-	let previewFailed = $state(false);
-	let imageInput: HTMLInputElement | null = $state(null);
 	let uploading = $state(false);
-	let probing = $state(false);
 	let formError: string | null = $state(null);
 	let successMessage: string | null = $state(null);
-	// Fences async selection work (decode probe, thumbnail render) against newer
-	// selections/removals.
-	let selectionGeneration = 0;
-	// The decoded selection, retained from the preview probe so submit does not
-	// decode the full-resolution original a second time. Owned here — closed
-	// when the selection is cleared or replaced.
-	let imageBitmap: ImageBitmap | null = null;
+	// The decode probe is the real validator: no MIME or size gate here (files
+	// with empty or nonstandard types decode fine), normalization re-encodes to
+	// JPEG regardless, and MAX_FILE_SIZE applies to the normalized image
+	// server-side, so large raw originals must pass through selection to decode.
+	const imageSelection = createImageSelection({
+		retainBitmap: true,
+		onDecodeError: (message) => (formError = message)
+	});
 
-	// The preview renders a bounded thumbnail, not the original: a full-size
-	// data URL retains ~1.3x the file size as a base64 string and forces a
-	// second full-resolution decode in the <img> — enough to kill a mobile
-	// tab on large captures. The original file still goes through
-	// normalization untouched.
-	const PREVIEW_MAX_DIMENSION = 640;
-
-	const previewAspectStyle = $derived(ASPECT_STYLE[aspectRatio]);
+	const probing = $derived(imageSelection.status === 'probing');
 	const normalizePieceCount = $derived(getDifficultyPieceCount(aspectRatio, 'hard'));
 	const googleLoginUrl = $derived(getGoogleLoginUrl('/upload'));
 
 	onMount(() => {
 		void playerAuth.refresh();
 		return () => {
-			// Fence pending decode probes (a late resolution must take the
-			// stale-generation path so its bitmap is closed, not stored) and
-			// release the retained bitmap — no other cleanup runs on unmount.
-			selectionGeneration++;
-			imageBitmap?.close();
-			imageBitmap = null;
+			// Release the retained bitmap and fence pending selection work; no
+			// other cleanup runs on unmount.
+			imageSelection.dispose();
 		};
 	});
 
-	function clearSelectedImage() {
-		imageFile = null;
-		imagePreview = null;
-		previewFailed = false;
-		probing = false;
-		selectionGeneration++;
-		imageBitmap?.close();
-		imageBitmap = null;
-		if (imageInput) {
-			imageInput.value = '';
-		}
-	}
-
-	async function previewDecodedImage(file: File, generation: number) {
-		let bitmap: ImageBitmap;
-		try {
-			bitmap = await decodePuzzleImage(file);
-		} catch {
-			if (generation === selectionGeneration) {
-				clearSelectedImage();
-				formError = "Couldn't read this image";
-			}
-			return;
-		} finally {
-			if (generation === selectionGeneration) probing = false;
-		}
-
-		if (generation !== selectionGeneration) {
-			bitmap.close();
-			return;
-		}
-
-		imageBitmap?.close();
-		imageBitmap = bitmap;
-		try {
-			imagePreview = createImagePreviewDataUrl(bitmap, PREVIEW_MAX_DIMENSION);
-		} catch (e) {
-			// A cosmetic failure is not a reason to discard a file that already
-			// passed the decode probe — keep the selection and show the
-			// filename fallback instead of a thumbnail.
-			console.error('Failed to render image preview', e);
-			imagePreview = null;
-			previewFailed = true;
-		}
-	}
-
-	function handleImageSelect(event: Event) {
-		const input = event.target as HTMLInputElement;
-		const file = input.files?.[0];
-
-		if (!file) return;
+	function handleImageSelect(file: File | null) {
+		if (!file || uploading) return;
 
 		formError = null;
 		successMessage = null;
-
-		// No MIME or size gate here: the decode probe is the real validator
-		// (files with empty or nonstandard types decode fine), normalization
-		// re-encodes to JPEG regardless, and MAX_FILE_SIZE applies to the
-		// normalized image server-side, so large raw originals must pass
-		// through selection to decode.
-		const generation = ++selectionGeneration;
-		imageFile = file;
-		imagePreview = null;
-		previewFailed = false;
-		probing = true;
-		void previewDecodedImage(file, generation);
+		void imageSelection.select(file);
 	}
 
 	function handleAspectChange(event: Event) {
@@ -148,7 +67,7 @@
 		name = '';
 		category = '';
 		aspectRatio = DEFAULT_PUZZLE_ASPECT_RATIO;
-		clearSelectedImage();
+		imageSelection.clear();
 		formError = null;
 	}
 
@@ -162,6 +81,7 @@
 			return;
 		}
 
+		const imageFile = imageSelection.file;
 		if (!imageFile) {
 			formError = 'Please select an image';
 			return;
@@ -179,7 +99,7 @@
 					type: 'image/jpeg',
 					quality: 0.88
 				},
-				imageBitmap ?? undefined
+				imageSelection.bitmap ?? undefined
 			);
 			await createPlayerPuzzle(name.trim(), normalizedImage, category || undefined, aspectRatio);
 			successMessage =
@@ -380,84 +300,24 @@ text-[0.8rem] font-(--font-mono) text-(--text-0)"
 						>
 							IMAGE
 						</span>
-						<div
-							class="border border-dashed border-(--border-bright) bg-(--bg-0) p-6 transition-colors duration-150 hover:border-(--accent-dim)"
-						>
-							{#if imagePreview}
-								<div class="relative mx-auto w-full max-w-80" style={previewAspectStyle}>
-									<img src={imagePreview} alt="Preview" class="h-full w-full object-cover" />
-									<button
-										type="button"
-										onclick={clearSelectedImage}
-										class="absolute top-0 right-0 flex items-center justify-center bg-(--hot) p-1
-transition-opacity duration-150 hover:opacity-80"
-										aria-label="Remove image"
-									>
-										<span class="text-white">x</span>
-									</button>
-								</div>
-							{:else if imageFile}
-								<div
-									class="mx-auto flex w-full max-w-80 items-center justify-between gap-3 px-2 py-1"
-								>
-									<div class="min-w-0">
-										<p
-											class="truncate text-[0.72rem] font-(--font-mono) tracking-[0.03em] text-(--text-1)"
-										>
-											{imageFile.name}
-										</p>
-										{#if previewFailed}
-											<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">
-												Preview unavailable — still ready to upload
-											</p>
-										{:else if probing}
-											<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">
-												Checking image…
-											</p>
-										{/if}
-									</div>
-									<button
-										type="button"
-										onclick={clearSelectedImage}
-										class="flex items-center justify-center bg-(--hot) p-1
-	transition-opacity duration-150 hover:opacity-80"
-										aria-label="Remove image"
-									>
-										<span class="text-white">x</span>
-									</button>
-								</div>
-							{:else}
-								<label
-									for="image-upload"
-									class="flex cursor-pointer flex-col items-center gap-2
-focus-within:[outline:2px_solid_var(--accent)]
-focus-within:[outline-offset:4px]"
-								>
-									<span
-										class="text-[0.6rem] font-(--font-display) font-semibold tracking-[0.2em] text-(--accent)"
-									>
-										CLICK TO UPLOAD
-									</span>
-									<span class="text-[0.62rem] font-(--font-mono) tracking-[0.05em] text-(--text-2)">
-										Any image - resized automatically
-									</span>
-									<input
-										id="image-upload"
-										bind:this={imageInput}
-										type="file"
-										accept="image/*"
-										class="sr-only"
-										onchange={handleImageSelect}
-										disabled={uploading}
-									/>
-								</label>
-							{/if}
-						</div>
+						<PuzzleImagePicker
+							id="image-upload"
+							label="CLICK TO UPLOAD"
+							helperText="Any image - resized automatically"
+							accept="image/*"
+							{aspectRatio}
+							fileName={imageSelection.file?.name ?? null}
+							previewUrl={imageSelection.previewUrl}
+							status={imageSelection.status}
+							disabled={uploading}
+							onSelect={handleImageSelect}
+							onClear={imageSelection.clear}
+						/>
 					</div>
 
 					<button
 						type="submit"
-						disabled={uploading || probing || !name.trim() || !imageFile}
+						disabled={uploading || probing || !name.trim() || !imageSelection.file}
 						class="w-full border border-(--accent) px-4 py-3 text-[0.65rem]
 font-(--font-display) font-bold tracking-[0.2em] text-(--accent)
 transition-all duration-200 hover:bg-(--accent-glow)
