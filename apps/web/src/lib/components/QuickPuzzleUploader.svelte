@@ -1,17 +1,22 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import {
 		getAllowedPieceCountsForAspectRatio,
 		isPuzzleAspectRatio,
 		type PuzzleAspectRatio
 	} from '@perseus/types';
 	import {
-		QUICK_PUZZLE_ALLOWED_MIMES,
 		QUICK_PUZZLE_DEFAULT_ASPECT_RATIO,
 		QUICK_PUZZLE_DEFAULT_PIECES,
 		QUICK_PUZZLE_MAX_PIECES,
-		QUICK_PUZZLE_MAX_UPLOAD_BYTES,
 		QUICK_PUZZLE_MIN_PIECES
 	} from '$lib/services/quickPuzzle/types';
+	import { validateUploadFile } from '$lib/services/quickPuzzle/generator';
+	import { createImageSelection } from '$lib/services/createImageSelection.svelte';
+	import PuzzleCreateLayout from '$lib/components/PuzzleCreateLayout.svelte';
+	import PuzzleImagePicker from '$lib/components/PuzzleImagePicker.svelte';
+	import { ICONS } from '$lib/constants/icons';
+	import { PUZZLE_ASPECT_LABELS } from '$lib/constants/puzzleAspect';
 
 	interface SubmitArgs {
 		file: File;
@@ -28,20 +33,21 @@
 
 	let { onSubmit, busy = false, progress = null }: Props = $props();
 
-	let file: File | null = $state(null);
 	let name = $state('');
 	let aspectRatio = $state<PuzzleAspectRatio>(QUICK_PUZZLE_DEFAULT_ASPECT_RATIO);
 	let pieceCount = $state(QUICK_PUZZLE_DEFAULT_PIECES);
 	let error = $state<string | null>(null);
+	const selection = createImageSelection({
+		retainBitmap: false,
+		onDecodeError: (message) => (error = message)
+	});
+	const checking = $derived(selection.status === 'probing');
+	onDestroy(() => selection.dispose());
+
 	const defaultPiecesByAspect: Record<PuzzleAspectRatio, number> = {
 		'1:1': QUICK_PUZZLE_DEFAULT_PIECES,
 		'4:3': 48,
 		'3:4': 48
-	};
-	const aspectLabels: Record<PuzzleAspectRatio, string> = {
-		'1:1': '1:1 Square',
-		'4:3': '4:3 Landscape',
-		'3:4': '3:4 Portrait'
 	};
 	const allowedPieceCounts = $derived(
 		getAllowedPieceCountsForAspectRatio(
@@ -58,29 +64,37 @@
 		return stem.slice(0, 80);
 	}
 
-	function handleFileChange(event: Event) {
+	async function handleFileSelect(next: File | null) {
+		if (busy) return;
 		error = null;
-		const target = event.target as HTMLInputElement;
-		const next = target.files?.item(0) ?? null;
+
 		if (!next) {
-			file = null;
+			selection.clear();
+			return;
+		}
+		try {
+			validateUploadFile(next);
+		} catch (e) {
+			selection.clear();
+			error = (e as Error).message;
 			return;
 		}
 
-		const mime = next.type.toLowerCase();
-		if (!(QUICK_PUZZLE_ALLOWED_MIMES as readonly string[]).includes(mime)) {
-			file = null;
-			error = 'Please choose a JPEG, PNG, or WebP image.';
-			return;
+		const ok = await selection.select(next);
+		if (
+			ok &&
+			selection.file === next &&
+			(selection.status === 'ready' || selection.status === 'preview-failed') &&
+			!name
+		) {
+			name = deriveName(next.name);
 		}
-		if (next.size > QUICK_PUZZLE_MAX_UPLOAD_BYTES) {
-			file = null;
-			error = 'Image too large (max 20 MB).';
-			return;
-		}
+	}
 
-		file = next;
-		if (!name) name = deriveName(next.name);
+	function handleClear() {
+		if (busy) return;
+		error = null;
+		selection.clear();
 	}
 
 	function handlePieceInput(event: Event) {
@@ -107,8 +121,12 @@
 
 	function handleSubmit(event: Event) {
 		event.preventDefault();
+		// The disabled button is not a guard: a direct form submit must be
+		// ignored while generation runs or the decode probe is pending.
+		if (busy || checking) return;
 		error = null;
 
+		const file = selection.file;
 		if (!file) {
 			error = 'Please choose an image.';
 			return;
@@ -138,80 +156,102 @@
 	novalidate
 	data-testid="quick-uploader"
 >
-	<label class="block text-sm">
-		<span class="mb-1 block text-(--text-2)">Image</span>
-		<input
-			type="file"
-			accept="image/jpeg,image/png,image/webp"
-			onchange={handleFileChange}
-			disabled={busy}
-			data-testid="quick-uploader-file"
-		/>
-	</label>
+	<PuzzleCreateLayout>
+		{#snippet image()}
+			<PuzzleImagePicker
+				id="quick-uploader-image"
+				inputTestId="quick-uploader-file"
+				label="Choose an image"
+				iconPath={ICONS.bolt}
+				accept="image/jpeg,image/png,image/webp"
+				{aspectRatio}
+				fileName={selection.file?.name ?? null}
+				previewUrl={selection.previewUrl}
+				status={selection.status}
+				disabled={busy}
+				onSelect={handleFileSelect}
+				onClear={handleClear}
+			/>
+		{/snippet}
 
-	<label class="block text-sm">
-		<span class="mb-1 block text-(--text-2)">Name</span>
-		<input
-			type="text"
-			class="w-full rounded border border-(--border) bg-(--bg-1) p-2 text-(--text-0)"
-			bind:value={name}
-			maxlength="80"
-			disabled={busy}
-			data-testid="quick-uploader-name"
-		/>
-	</label>
-
-	<label class="block text-sm">
-		<span class="mb-1 block text-(--text-2)">Aspect Ratio</span>
-		<select
-			class="w-full rounded border border-(--border) bg-(--bg-1) p-2 text-(--text-0)"
-			value={aspectRatio}
-			onchange={handleAspectChange}
-			disabled={busy}
-			data-testid="quick-uploader-aspect"
-		>
-			{#each Object.entries(aspectLabels) as [value, label] (value)}
-				<option {value}>{label}</option>
-			{/each}
-		</select>
-	</label>
-
-	<label class="block text-sm">
-		<span class="mb-1 block text-(--text-2)">Pieces</span>
-		<select
-			class="w-full rounded border border-(--border) bg-(--bg-1) p-2 text-(--text-0)"
-			value={pieceCount}
-			onchange={handlePieceInput}
-			disabled={busy}
-			data-testid="quick-uploader-pieces"
-		>
-			{#each allowedPieceCounts as count (count)}
-				<option value={count}>{count}</option>
-			{/each}
-		</select>
-	</label>
-
-	{#if error}
-		<p class="text-sm text-(--hot)" data-testid="quick-uploader-error">{error}</p>
-	{/if}
-
-	{#if busy && progress}
-		<div class="space-y-1" data-testid="quick-uploader-progress">
-			<div class="h-1 w-full overflow-hidden rounded bg-(--bg-3)">
-				<div class="h-full bg-(--accent) transition-[width]" style={widthStyle}></div>
+		{#snippet fields()}
+			<div class="flex flex-col gap-1.5">
+				<label for="quick-uploader-name" class="arcade-label">Name</label>
+				<input
+					id="quick-uploader-name"
+					type="text"
+					class="arcade-input"
+					bind:value={name}
+					maxlength="80"
+					disabled={busy}
+					data-testid="quick-uploader-name"
+				/>
 			</div>
-			<p class="text-xs text-(--text-2)">
-				Generating piece {progress.done}/{progress.total}…
-			</p>
-		</div>
-	{/if}
 
-	<button
-		type="submit"
-		class="arcade-btn w-full"
-		disabled={busy || !file}
-		data-testid="quick-uploader-submit"
-	>
-		{busy ? 'Generating…' : 'Create Puzzle'}
-	</button>
+			<div class="flex flex-col gap-1.5">
+				<label for="quick-uploader-aspect" class="arcade-label">Aspect Ratio</label>
+				<select
+					id="quick-uploader-aspect"
+					class="arcade-input"
+					value={aspectRatio}
+					onchange={handleAspectChange}
+					disabled={busy}
+					data-testid="quick-uploader-aspect"
+				>
+					{#each Object.entries(PUZZLE_ASPECT_LABELS) as [value, label] (value)}
+						<option {value}>{label}</option>
+					{/each}
+				</select>
+			</div>
+
+			<div class="flex flex-col gap-1.5">
+				<label for="quick-uploader-pieces" class="arcade-label">Pieces</label>
+				<select
+					id="quick-uploader-pieces"
+					class="arcade-input"
+					value={pieceCount}
+					onchange={handlePieceInput}
+					disabled={busy}
+					data-testid="quick-uploader-pieces"
+				>
+					{#each allowedPieceCounts as count (count)}
+						<option value={count}>{count}</option>
+					{/each}
+				</select>
+			</div>
+
+			{#if error}
+				<p class="arcade-alert arcade-alert-error" role="alert" data-testid="quick-uploader-error">
+					{error}
+				</p>
+			{/if}
+
+			{#if busy && progress}
+				<div class="space-y-1" data-testid="quick-uploader-progress">
+					<div
+						class="h-1 w-full overflow-hidden rounded bg-(--bg-3)"
+						role="progressbar"
+						aria-label="Generating pieces"
+						aria-valuemin="0"
+						aria-valuemax="100"
+						aria-valuenow={progressPct}
+					>
+						<div class="h-full bg-(--accent) transition-[width]" style={widthStyle}></div>
+					</div>
+					<p class="text-xs text-(--text-2)">
+						Generating piece {progress.done}/{progress.total}…
+					</p>
+				</div>
+			{/if}
+
+			<button
+				type="submit"
+				class="arcade-btn w-full"
+				disabled={busy || checking || !selection.file}
+				data-testid="quick-uploader-submit"
+			>
+				{busy ? 'Generating…' : 'Create Puzzle'}
+			</button>
+		{/snippet}
+	</PuzzleCreateLayout>
 </form>
