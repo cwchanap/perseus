@@ -45,8 +45,7 @@
 	// One filled layout holds the preview/filename content and the single Remove
 	// control, so the button keeps its DOM identity — and focus — across
 	// probing/ready/preview-failed transitions.
-	const FILLED_CLASSES =
-		'relative flex w-full max-w-[320px] max-[760px]:max-w-[220px] flex-col items-center gap-3';
+	const FILLED_CLASSES = 'relative flex w-full max-w-[320px] flex-col items-center gap-3';
 	const CROP_CLASSES = 'w-full overflow-hidden';
 	const REMOVE_OVERLAY_CLASSES =
 		'absolute top-0 right-0 flex items-center justify-center bg-(--hot) p-1 transition-opacity duration-150 hover:opacity-80';
@@ -123,25 +122,29 @@
 	data-testid={testId}
 	class="dropzone p-6 {status === 'idle'
 		? 'border-2 border-dashed border-(--border-bright) transition-colors duration-150 hover:border-(--accent-dim)'
-		: 'flex min-h-[360px] flex-col items-center justify-center border-2 border-(--accent) max-[760px]:min-h-[220px]'}"
+		: 'filled flex min-h-[360px] flex-col items-center justify-center border-2 border-(--accent)'}"
 >
 	{#if status !== 'idle'}
-		<div class={FILLED_CLASSES}>
+		<div class="picker-filled {FILLED_CLASSES}">
 			{#if status === 'ready' && previewUrl}
 				<div class={CROP_CLASSES} style={puzzleAspectRatioStyle(aspectRatio)}>
 					<img src={previewUrl} alt="Preview" class="h-full w-full object-cover" />
 				</div>
 			{/if}
 			<div class="w-full min-w-0 text-center">
-				<p class="truncate text-[0.72rem] font-(--font-mono) tracking-[0.03em] text-(--text-1)">
+				<p
+					class="truncate font-(family-name:--font-mono) text-[0.72rem] tracking-[0.03em] text-(--text-1)"
+				>
 					{fileName}
 				</p>
 				{#if status === 'preview-failed'}
-					<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">
+					<p class="font-(family-name:--font-mono) text-[0.62rem] text-(--text-2)">
 						Preview unavailable — still ready to upload
 					</p>
 				{:else if status === 'probing'}
-					<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">Checking image…</p>
+					<p class="font-(family-name:--font-mono) text-[0.62rem] text-(--text-2)">
+						Checking image…
+					</p>
 				{/if}
 			</div>
 			<button
@@ -174,14 +177,14 @@
 		{/if}
 		<span
 			id="{id}-title"
-			class="text-[0.6rem] font-(--font-display) font-semibold tracking-[0.2em] text-(--accent)"
+			class="font-(family-name:--font-display) text-[0.6rem] font-semibold tracking-[0.2em] text-(--accent)"
 		>
 			{label}
 		</span>
 		{#if helperText}
 			<span
 				id="{id}-helper"
-				class="text-[0.62rem] font-(--font-mono) tracking-[0.05em] text-(--text-2)"
+				class="font-(family-name:--font-mono) text-[0.62rem] tracking-[0.05em] text-(--text-2)"
 			>
 				{helperText}
 			</span>
@@ -211,5 +214,16 @@
 			color-mix(in srgb, var(--accent) 18%, transparent),
 			transparent 70%
 		);
+	}
+
+	/* Inclusive narrow breakpoint, matching PuzzleCreateLayout's 760px switch. */
+	@media (max-width: 760px) {
+		.dropzone.filled {
+			min-height: 220px;
+		}
+
+		.picker-filled {
+			max-width: 220px;
+		}
 	}
 </style>
