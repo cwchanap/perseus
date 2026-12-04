@@ -33,6 +33,7 @@ describe('QuickPuzzleList', () => {
 		render(QuickPuzzleList, { puzzles: [], onDelete: vi.fn() });
 		const empty = await page.getByTestId('quick-list-empty').element();
 		expect(empty).toBeInTheDocument();
+		await expect.element(page.getByText('No quick puzzles yet')).toBeVisible();
 		expect(empty.textContent).toContain(
 			`Stays on your device for ${QUICK_PUZZLE_RETENTION_DAYS} days, max ${QUICK_PUZZLE_MAX_COUNT}.`
 		);
@@ -51,6 +52,7 @@ describe('QuickPuzzleList', () => {
 		await expect.element(page.getByText(/24 pieces/)).toBeInTheDocument();
 		await expect.element(page.getByText(/48 pieces/)).toBeInTheDocument();
 		await expect.element(page.getByTestId('quick-list-link-q-a').getByText('Play')).toBeVisible();
+		await expect.element(page.getByTestId('quick-list-link-q-b').getByText('Play')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Delete Beach' })).toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Delete Forest' })).toBeInTheDocument();
 	});

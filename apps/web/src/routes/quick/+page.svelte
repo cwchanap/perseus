@@ -91,14 +91,14 @@
 		{/snippet}
 	</PageHeader>
 
-	<section>
+	<section class="min-w-0">
 		<QuickPuzzleUploader onSubmit={handleSubmit} {busy} {progress} />
 		{#if toast}
 			<p class="mt-3 text-sm text-(--accent)" role="status" data-testid="quick-toast">{toast}</p>
 		{/if}
 	</section>
 
-	<section>
+	<section class="min-w-0">
 		<h2 class="arcade-section-title mb-3">My Quick Puzzles</h2>
 		<QuickPuzzleList {puzzles} onDelete={handleDelete} />
 	</section>
