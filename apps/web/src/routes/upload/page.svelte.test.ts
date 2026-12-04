@@ -94,7 +94,7 @@ function setAuthenticatedPlayer() {
 
 async function uploadTestImage() {
 	await page
-		.getByLabelText('CLICK TO UPLOAD')
+		.getByLabelText('Choose an image')
 		.upload(new File(['data'], 'test.jpg', { type: 'image/jpeg' }));
 	// Submit is gated on the decode probe; the preview appearing is the signal
 	// it settled.
@@ -102,7 +102,7 @@ async function uploadTestImage() {
 }
 
 function selectFile(file: File) {
-	const input = page.getByLabelText('CLICK TO UPLOAD').element() as HTMLInputElement;
+	const input = page.getByLabelText('Choose an image').element() as HTMLInputElement;
 	Object.defineProperty(input, 'files', { value: [file], configurable: true });
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 }
@@ -267,7 +267,7 @@ describe('Upload Page', () => {
 		await expect.element(page.getByAltText('Preview')).toBeVisible();
 		await page.getByRole('button', { name: /remove image/i }).click();
 
-		await expect.element(page.getByLabelText('CLICK TO UPLOAD')).toBeVisible();
+		await expect.element(page.getByLabelText('Choose an image')).toBeVisible();
 	});
 
 	it('keeps the file and shows a fallback row when the preview thumbnail cannot be rendered', async () => {
@@ -279,7 +279,7 @@ describe('Upload Page', () => {
 		render(UploadPage);
 
 		await page.getByPlaceholder('Enter puzzle name').fill('No Preview');
-		const input = page.getByLabelText('CLICK TO UPLOAD').element() as HTMLInputElement;
+		const input = page.getByLabelText('Choose an image').element() as HTMLInputElement;
 		Object.defineProperty(input, 'files', {
 			value: [new File(['data'], 'test.jpg', { type: 'image/jpeg' })],
 			configurable: true
@@ -448,13 +448,13 @@ describe('Upload Page', () => {
 
 		render(UploadPage);
 		await page
-			.getByLabelText('CLICK TO UPLOAD')
+			.getByLabelText('Choose an image')
 			.upload(new File(['data'], 'test.jpg', { type: 'image/jpeg' }));
 
 		await expect.element(page.getByText("Couldn't read this image")).toBeVisible();
 		await expect.element(page.getByRole('alert')).toHaveTextContent("Couldn't read this image");
 		expect(page.getByAltText('Preview').query()).toBeNull();
-		await expect.element(page.getByLabelText('CLICK TO UPLOAD')).toBeVisible();
+		await expect.element(page.getByLabelText('Choose an image')).toBeVisible();
 		// A failed decode clears the selected file, so submit stays disabled.
 		expect(
 			(page.getByRole('button', { name: /upload puzzle/i }).element() as HTMLButtonElement).disabled
@@ -594,5 +594,86 @@ describe('Upload Page', () => {
 		expect(toDataURL).toHaveBeenCalledTimes(1);
 		expect(staleBitmap.close).toHaveBeenCalledTimes(1);
 		await expect.element(page.getByAltText('Preview')).toBeVisible();
+	});
+
+	it('locks removal, inputs and resubmit while an upload is in flight', async () => {
+		setAuthenticatedPlayer();
+		const normalized = new File(['normalized'], 'norm.jpg', { type: 'image/jpeg' });
+		let resolveNormalize!: (file: File) => void;
+		vi.mocked(normalizePuzzleImageFile).mockImplementation(
+			() =>
+				new Promise<File>((resolve) => {
+					resolveNormalize = resolve;
+				})
+		);
+		vi.mocked(createPlayerPuzzle).mockResolvedValue({} as never);
+
+		render(UploadPage);
+
+		await page.getByPlaceholder('Enter puzzle name').fill('In Flight');
+		await uploadTestImage();
+		await page.getByRole('button', { name: /upload puzzle/i }).click();
+
+		// While normalization is pending the whole form is locked.
+		const submit = page.getByRole('button', { name: /uploading/i });
+		await expect.element(submit).toBeDisabled();
+		await expect.element(submit).toHaveTextContent('UPLOADING...');
+		await expect.element(page.getByRole('button', { name: /remove image/i })).toBeDisabled();
+		await expect.element(page.getByPlaceholder('Enter puzzle name')).toBeDisabled();
+		await expect.element(page.getByLabelText(/aspect ratio/i)).toBeDisabled();
+		await expect.element(page.getByLabelText(/category/i)).toBeDisabled();
+
+		// A direct resubmit must not start a second upload.
+		document
+			.querySelector('form')!
+			.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		expect(normalizePuzzleImageFile).toHaveBeenCalledTimes(1);
+		expect(createPlayerPuzzle).not.toHaveBeenCalled();
+
+		resolveNormalize(normalized);
+		await expect.element(page.getByText(/Puzzle family uploaded/)).toBeVisible();
+		expect(normalizePuzzleImageFile).toHaveBeenCalledTimes(1);
+		expect(createPlayerPuzzle).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps submit disabled and rejects direct submits while the image is probing', async () => {
+		setAuthenticatedPlayer();
+		vi.stubGlobal(
+			'createImageBitmap',
+			vi.fn(() => new Promise<never>(() => {}))
+		);
+
+		render(UploadPage);
+
+		await page.getByPlaceholder('Enter puzzle name').fill('Probing');
+		selectFile(new File(['data'], 'pending.jpg', { type: 'image/jpeg' }));
+
+		const submit = page.getByRole('button', { name: /checking image/i });
+		await expect.element(submit).toBeDisabled();
+		await expect.element(submit).toHaveTextContent('CHECKING IMAGE…');
+
+		document
+			.querySelector('form')!
+			.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		expect(normalizePuzzleImageFile).not.toHaveBeenCalled();
+		expect(createPlayerPuzzle).not.toHaveBeenCalled();
+	});
+
+	it('clears the form error when a selected image is removed', async () => {
+		setAuthenticatedPlayer();
+		render(UploadPage);
+
+		await uploadTestImage();
+		document
+			.querySelector('form')!
+			.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		await expect.element(page.getByText('Please enter a puzzle name')).toBeVisible();
+
+		await page.getByRole('button', { name: /remove image/i }).click();
+		await expect.element(page.getByLabelText('Choose an image')).toBeVisible();
+
+		// Removal clears the single form error along with the selection.
+		expect(page.getByRole('alert').query()).toBeNull();
+		expect(page.getByText('Please enter a puzzle name').query()).toBeNull();
 	});
 });
