@@ -7,10 +7,12 @@ import '../layout.css';
 import { QUICK_PUZZLE_MAX_COUNT, type StoredQuickPuzzle } from '$lib/services/quickPuzzle/types';
 import QuickPage from './+page.svelte';
 
+const longName = 'x'.repeat(120);
+
 function makeStored(): StoredQuickPuzzle {
 	return {
 		id: 'q-long',
-		name: 'x'.repeat(120),
+		name: longName,
 		pieceCount: 24,
 		gridRows: 4,
 		gridCols: 6,
@@ -50,6 +52,9 @@ describe('Quick Page', () => {
 			const chip = await page.getByTestId('quick-count-chip').element();
 			expect(chip.textContent).toBe(`1/${QUICK_PUZZLE_MAX_COUNT}`);
 			expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+			await expect
+				.element(page.getByRole('link', { name: `Play ${longName}` }))
+				.toBeInTheDocument();
 		} finally {
 			await page.viewport(originalWidth, originalHeight);
 		}

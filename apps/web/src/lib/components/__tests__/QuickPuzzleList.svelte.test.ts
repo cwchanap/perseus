@@ -53,6 +53,8 @@ describe('QuickPuzzleList', () => {
 		await expect.element(page.getByText(/48 pieces/)).toBeInTheDocument();
 		await expect.element(page.getByTestId('quick-list-link-q-a').getByText('Play')).toBeVisible();
 		await expect.element(page.getByTestId('quick-list-link-q-b').getByText('Play')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Play Beach' })).toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'Play Forest' })).toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Delete Beach' })).toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Delete Forest' })).toBeInTheDocument();
 	});
@@ -81,7 +83,7 @@ describe('QuickPuzzleList', () => {
 		const link = await page.getByTestId('quick-list-link-q-link').element();
 		expect((link as HTMLAnchorElement).getAttribute('href')).toContain('/puzzle/q-link');
 		expect(link.querySelector('button, a, input, select, textarea')).toBeNull();
-		await expect.element(page.getByRole('link', { name: 'Test' })).toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: 'Play Test' })).toBeInTheDocument();
 	});
 
 	it('truncates a long name at 390px and keeps Play and Delete fully on-screen', async () => {

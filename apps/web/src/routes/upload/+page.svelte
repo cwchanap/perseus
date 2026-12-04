@@ -6,6 +6,7 @@
 	import { PUZZLE_CATEGORIES, type PuzzleCategory } from '$lib/constants/categories';
 	import { normalizePuzzleImageFile } from '$lib/services/puzzleImage';
 	import { createImageSelection } from '$lib/services/createImageSelection.svelte';
+	import DifficultyGems from '$lib/components/DifficultyGems.svelte';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import PuzzleCreateLayout from '$lib/components/PuzzleCreateLayout.svelte';
@@ -221,11 +222,20 @@
 								<option {value}>{label}</option>
 							{/each}
 						</select>
-						<p class="font-(family-name:--font-mono) text-[0.72rem] text-(--text-2)">
-							Easy {getDifficultyPieceCount(aspectRatio, 'easy')} · Normal
-							{getDifficultyPieceCount(aspectRatio, 'normal')} · Hard
-							{getDifficultyPieceCount(aspectRatio, 'hard')} pieces
-						</p>
+						<div class="flex flex-wrap items-center gap-3">
+							<DifficultyGems
+								difficulty="easy"
+								pieceCount={getDifficultyPieceCount(aspectRatio, 'easy')}
+							/>
+							<DifficultyGems
+								difficulty="normal"
+								pieceCount={getDifficultyPieceCount(aspectRatio, 'normal')}
+							/>
+							<DifficultyGems
+								difficulty="hard"
+								pieceCount={getDifficultyPieceCount(aspectRatio, 'hard')}
+							/>
+						</div>
 					</div>
 
 					<div class="flex flex-col gap-1.5">
