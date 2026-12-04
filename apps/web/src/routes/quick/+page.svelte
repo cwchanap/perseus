@@ -1,10 +1,15 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import QuickPuzzleUploader from '$lib/components/QuickPuzzleUploader.svelte';
 	import QuickPuzzleList from '$lib/components/QuickPuzzleList.svelte';
 	import { createQuick, listQuick, removeQuick } from '$lib/services/quickPuzzle';
-	import type { StoredQuickPuzzle } from '$lib/services/quickPuzzle/types';
+	import {
+		QUICK_PUZZLE_MAX_COUNT,
+		QUICK_PUZZLE_RETENTION_DAYS,
+		type StoredQuickPuzzle
+	} from '$lib/services/quickPuzzle/types';
 	import type { PuzzleAspectRatio } from '@perseus/types';
 
 	let puzzles: StoredQuickPuzzle[] = $state([]);
@@ -71,32 +76,30 @@
 	<title>Quick Puzzle | Perseus Arcade</title>
 </svelte:head>
 
-<div class="mx-auto max-w-(--breakpoint-md) px-6 py-10">
-	<header class="mb-6">
-		<a
-			class="text-xs text-(--text-2) hover:text-(--accent)"
-			href={resolve('/')}
-			data-testid="quick-back-link"
-		>
-			← Back to arcade
-		</a>
-		<h1 class="mt-2 text-2xl font-bold text-(--text-0)">Quick Puzzle</h1>
-		<p class="mt-1 text-sm text-(--text-2)">
-			Upload an image to play it as a jigsaw puzzle. Stays on your device only.
-		</p>
-	</header>
+<section
+	class="mx-auto grid w-full max-w-[60rem] gap-4 px-4 pt-1 pb-12 md:gap-[22px] md:px-7 md:pt-2 md:pb-16"
+>
+	<PageHeader
+		kicker="Stays on this device"
+		title="Quick puzzle"
+		subtitle={`Play any image right away. Kept here for ${QUICK_PUZZLE_RETENTION_DAYS} days, up to ${QUICK_PUZZLE_MAX_COUNT} puzzles.`}
+	>
+		{#snippet badge()}
+			<span class="arcade-chip" data-testid="quick-count-chip">
+				{puzzles.length}/{QUICK_PUZZLE_MAX_COUNT}
+			</span>
+		{/snippet}
+	</PageHeader>
 
-	<section class="mb-8">
+	<section>
 		<QuickPuzzleUploader onSubmit={handleSubmit} {busy} {progress} />
 		{#if toast}
-			<p class="mt-3 text-sm text-(--accent)" data-testid="quick-toast">{toast}</p>
+			<p class="mt-3 text-sm text-(--accent)" role="status" data-testid="quick-toast">{toast}</p>
 		{/if}
 	</section>
 
 	<section>
-		<h2 class="mb-3 text-sm font-semibold tracking-wider text-(--text-2) uppercase">
-			My Quick Puzzles
-		</h2>
+		<h2 class="arcade-section-title mb-3">My Quick Puzzles</h2>
 		<QuickPuzzleList {puzzles} onDelete={handleDelete} />
 	</section>
-</div>
+</section>
