@@ -154,6 +154,7 @@
 				onclick={handleClear}
 				class={removeClass}
 				aria-label="Remove image"
+				{disabled}
 			>
 				<span class="text-white">x</span>
 			</button>
