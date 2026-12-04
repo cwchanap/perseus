@@ -70,7 +70,11 @@
 	// Keyboard focus transfer between the chooser and the remove control.
 	let keyboardSelection = false;
 	let pendingChooserFocus = false;
-	let removeFocused = false;
+	// Whether a picker control held focus before it was hidden or removed; the
+	// blur fired by that removal must not erase the evidence before focus is
+	// restored.
+	let focusWasOnPickerControl = false;
+	let prevStatus: ImageSelectionStatus | null = null;
 
 	function handleChange(event: Event) {
 		// Disabled pickers must not mutate the input or notify the owner.
@@ -89,17 +93,31 @@
 		onClear();
 	}
 
+	$effect.pre(() => {
+		// Runs before the DOM update, while an outgoing control is still mounted:
+		// snapshot whether it held focus, because the blur fired by hiding or
+		// removing it would otherwise erase the evidence before restoration.
+		if (prevStatus !== null && status !== prevStatus) {
+			focusWasOnPickerControl =
+				document.activeElement === removeButton || document.activeElement === inputEl;
+		}
+		prevStatus = status;
+	});
+
 	$effect(() => {
 		if (status === 'idle') {
 			// The filled controls are gone; return focus to the chooser only when a
 			// picker control held it before disappearing, never stealing it from
 			// another field.
-			if ((pendingChooserFocus || removeFocused) && document.activeElement === document.body) {
+			if (
+				(pendingChooserFocus || focusWasOnPickerControl) &&
+				document.activeElement === document.body
+			) {
 				inputEl?.focus();
 			}
 			pendingChooserFocus = false;
+			focusWasOnPickerControl = false;
 			keyboardSelection = false;
-			removeFocused = false;
 		} else if (keyboardSelection && removeButton) {
 			// Keyboard activation hid the input; keep focus on the Remove control.
 			removeButton.focus();
@@ -134,8 +152,6 @@
 				type="button"
 				bind:this={removeButton}
 				onclick={handleClear}
-				onfocus={() => (removeFocused = true)}
-				onblur={() => (removeFocused = false)}
 				class={removeClass}
 				aria-label="Remove image"
 			>
@@ -172,7 +188,7 @@
 			class="sr-only"
 			hidden={status !== 'idle'}
 			aria-labelledby="{id}-title"
-			aria-describedby={helperText ? `{id}-helper` : undefined}
+			aria-describedby={helperText ? `${id}-helper` : undefined}
 			onchange={handleChange}
 			{disabled}
 		/>
