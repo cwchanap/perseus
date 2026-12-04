@@ -68,14 +68,16 @@ describe('createImageSelection', () => {
 		const onError = vi.fn();
 
 		const selection = createImageSelection({ retainBitmap: true, onDecodeError: onError });
-		selection.dispose();
 
+		// Initial state is asserted before dispose() resets it.
 		expect(decode).not.toHaveBeenCalled();
 		expect(selection.status).toBe('idle');
 		expect(selection.file).toBeNull();
 		expect(selection.previewUrl).toBeNull();
 		expect(selection.bitmap).toBeNull();
 		expect(onError).not.toHaveBeenCalled();
+
+		selection.dispose();
 	});
 
 	it('retainBitmap: true — select resolves true and exposes the decoded bitmap', async () => {
@@ -103,9 +105,13 @@ describe('createImageSelection', () => {
 
 	it('retainBitmap: false — select resolves true and closes the borrowed bitmap once', async () => {
 		const decodes = stubDecode();
-		stubCanvasPreview();
+		const { drawImage } = stubCanvasPreview();
 		const selection = createImageSelection({ retainBitmap: false, onDecodeError: vi.fn() });
 		const bitmap = fakeBitmap();
+		let closeCountAtDraw = -1;
+		drawImage.mockImplementation(() => {
+			closeCountAtDraw = vi.mocked(bitmap.close).mock.calls.length;
+		});
 
 		const pending = selection.select(stubFile());
 		decodes[0].resolve(bitmap);
@@ -113,9 +119,14 @@ describe('createImageSelection', () => {
 		expect(selection.status).toBe('ready');
 		expect(typeof selection.previewUrl).toBe('string');
 		expect(selection.bitmap).toBeNull();
+		// The bitmap was still open while the canvas render consumed it...
+		expect(drawImage).toHaveBeenCalledTimes(1);
+		expect(closeCountAtDraw).toBe(0);
 		expect(bitmap.close).toHaveBeenCalledTimes(1);
 
+		// ...and disposal must not close it a second time.
 		selection.dispose();
+		expect(bitmap.close).toHaveBeenCalledTimes(1);
 	});
 
 	it('thumbnail is bounded to 640 on the longest edge', async () => {
@@ -138,14 +149,18 @@ describe('createImageSelection', () => {
 		selection.dispose();
 	});
 
-	it('thumbnail failure with retainBitmap: false — resolves true, keeps the file, closes once', async () => {
+	it('thumbnail failure with retainBitmap: false — true, file kept, close once', async () => {
 		const decodes = stubDecode();
-		stubCanvasPreview(true);
+		const { drawImage } = stubCanvasPreview(true);
 		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const onError = vi.fn();
 		const selection = createImageSelection({ retainBitmap: false, onDecodeError: onError });
 		const file = stubFile();
 		const bitmap = fakeBitmap();
+		let closeCountAtDraw = -1;
+		drawImage.mockImplementation(() => {
+			closeCountAtDraw = vi.mocked(bitmap.close).mock.calls.length;
+		});
 
 		const pending = selection.select(file);
 		decodes[0].resolve(bitmap);
@@ -154,10 +169,15 @@ describe('createImageSelection', () => {
 		expect(selection.file).toBe(file);
 		expect(selection.previewUrl).toBeNull();
 		expect(onError).not.toHaveBeenCalled();
+		// Still open when the canvas render ran, closed once after the failure.
+		expect(drawImage).toHaveBeenCalledTimes(1);
+		expect(closeCountAtDraw).toBe(0);
 		expect(bitmap.close).toHaveBeenCalledTimes(1);
 		expect(consoleError).toHaveBeenCalledTimes(1);
 
+		// Disposal must not close it a second time.
 		selection.dispose();
+		expect(bitmap.close).toHaveBeenCalledTimes(1);
 	});
 
 	it('thumbnail failure with retainBitmap: true — keeps the decoded bitmap open', async () => {
@@ -206,6 +226,8 @@ describe('createImageSelection', () => {
 		const first = selection.select(stubFile('a.png'));
 		decodes[0].reject(new Error('boom'));
 		expect(await first).toBe(false);
+		// Exactly one callback for the first current failure, before the next one.
+		expect(onError).toHaveBeenCalledTimes(1);
 
 		const second = selection.select(stubFile('b.png'));
 		decodes[1].reject(new Error('boom'));
@@ -227,7 +249,7 @@ describe('createImageSelection', () => {
 
 	it('clear during pending decode fences the late result and closes its bitmap once', async () => {
 		const decodes = stubDecode();
-		stubCanvasPreview();
+		const { drawImage } = stubCanvasPreview();
 		const selection = createImageSelection({ retainBitmap: true, onDecodeError: vi.fn() });
 		const bitmap = fakeBitmap();
 
@@ -238,7 +260,11 @@ describe('createImageSelection', () => {
 		decodes[0].resolve(bitmap);
 		expect(await pending).toBe(false);
 		expect(selection.status).toBe('idle');
+		expect(selection.file).toBeNull();
 		expect(selection.previewUrl).toBeNull();
+		expect(selection.bitmap).toBeNull();
+		// The stale decode must never render.
+		expect(drawImage).not.toHaveBeenCalled();
 		expect(bitmap.close).toHaveBeenCalledTimes(1);
 
 		selection.dispose();
@@ -246,13 +272,14 @@ describe('createImageSelection', () => {
 
 	it('stale resolve never exposes the superseded bitmap', async () => {
 		const decodes = stubDecode();
-		stubCanvasPreview();
+		const { drawImage } = stubCanvasPreview();
 		const selection = createImageSelection({ retainBitmap: true, onDecodeError: vi.fn() });
 		const staleBitmap = fakeBitmap();
 		const currentBitmap = fakeBitmap();
 
 		const stale = selection.select(stubFile('stale.png'));
-		const current = selection.select(stubFile('current.png'));
+		const currentFile = stubFile('current.png');
+		const current = selection.select(currentFile);
 
 		decodes[0].resolve(staleBitmap);
 		expect(await stale).toBe(false);
@@ -260,11 +287,16 @@ describe('createImageSelection', () => {
 		expect(selection.bitmap).toBeNull();
 		expect(selection.previewUrl).toBeNull();
 		expect(selection.status).toBe('probing');
+		// The stale decode never rendered.
+		expect(drawImage).not.toHaveBeenCalled();
 
 		decodes[1].resolve(currentBitmap);
 		expect(await current).toBe(true);
 		expect(selection.status).toBe('ready');
+		expect(selection.file).toBe(currentFile);
 		expect(selection.bitmap).toBe(currentBitmap);
+		expect(drawImage).toHaveBeenCalledTimes(1);
+		expect(drawImage.mock.calls[0][0]).toBe(currentBitmap);
 		expect(staleBitmap.close).toHaveBeenCalledTimes(1);
 		expect(currentBitmap.close).not.toHaveBeenCalled();
 
@@ -273,7 +305,7 @@ describe('createImageSelection', () => {
 
 	it('stale reject does not report an error nor disturb the current selection', async () => {
 		const decodes = stubDecode();
-		stubCanvasPreview();
+		const { drawImage } = stubCanvasPreview();
 		const onError = vi.fn();
 		const selection = createImageSelection({ retainBitmap: true, onDecodeError: onError });
 		const currentFile = stubFile('current.png');
@@ -290,13 +322,15 @@ describe('createImageSelection', () => {
 		decodes[1].resolve(fakeBitmap());
 		expect(await current).toBe(true);
 		expect(onError).not.toHaveBeenCalled();
+		// Only the current bitmap was rendered.
+		expect(drawImage).toHaveBeenCalledTimes(1);
 
 		selection.dispose();
 	});
 
-	it('dispose during pending fences the result, closes its bitmap once, and is idempotent', async () => {
+	it('dispose during pending fences the result, closes once, is idempotent', async () => {
 		const decodes = stubDecode();
-		stubCanvasPreview();
+		const { drawImage } = stubCanvasPreview();
 		const selection = createImageSelection({ retainBitmap: true, onDecodeError: vi.fn() });
 		const bitmap = fakeBitmap();
 
@@ -309,6 +343,9 @@ describe('createImageSelection', () => {
 		expect(selection.status).toBe('idle');
 		expect(selection.file).toBeNull();
 		expect(selection.previewUrl).toBeNull();
+		expect(selection.bitmap).toBeNull();
+		// The late result must never render.
+		expect(drawImage).not.toHaveBeenCalled();
 		expect(bitmap.close).toHaveBeenCalledTimes(1);
 	});
 
@@ -332,6 +369,9 @@ describe('createImageSelection', () => {
 		decodes[1].resolve(second);
 		await p2;
 		const p3 = selection.select(stubFile('c.png'));
+		// Replacement releases the previous retained bitmap before the new
+		// selection resolves.
+		expect(second.close).toHaveBeenCalledTimes(1);
 		decodes[2].resolve(third);
 		await p3;
 		expect(selection.bitmap).toBe(third);
@@ -341,6 +381,9 @@ describe('createImageSelection', () => {
 		expect(third.close).toHaveBeenCalledTimes(1);
 
 		selection.clear();
+		// No earlier bitmap gained a second close along the way.
+		expect(first.close).toHaveBeenCalledTimes(1);
+		expect(second.close).toHaveBeenCalledTimes(1);
 		expect(third.close).toHaveBeenCalledTimes(1);
 	});
 });
