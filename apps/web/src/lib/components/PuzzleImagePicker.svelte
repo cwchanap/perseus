@@ -142,7 +142,7 @@
 				</p>
 				{#if status === 'preview-failed'}
 					<p class="font-(family-name:--font-mono) text-[0.62rem] text-(--text-2)">
-						Preview unavailable — still ready to upload
+						Preview unavailable — you can still continue
 					</p>
 				{:else if status === 'probing'}
 					<p class="font-(family-name:--font-mono) text-[0.62rem] text-(--text-2)">

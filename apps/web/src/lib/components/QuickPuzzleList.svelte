@@ -55,6 +55,7 @@
 				<a
 					href={resolve('/puzzle/[id]', { id: puzzle.id })}
 					class="flex min-w-0 flex-1 items-center gap-3"
+					aria-label={`Play ${puzzle.name}`}
 					data-testid={`quick-list-link-${puzzle.id}`}
 				>
 					<img
