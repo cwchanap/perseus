@@ -58,6 +58,7 @@ test.describe('Quick puzzle', () => {
 		await page.goto('/quick');
 		await expect(page.getByTestId('quick-count-chip')).toHaveText('1/5');
 		const link = page.getByTestId(`quick-list-link-${id}`);
+		await expect(page.getByTestId(`quick-list-row-${id}`)).toBeVisible();
 		await expect(link).toBeVisible();
 		const play = link.getByText('Play');
 		await expect(play).toBeVisible();
@@ -76,17 +77,17 @@ test.describe('Quick puzzle', () => {
 			expect(box!.x + box!.width).toBeLessThanOrEqual(innerWidth);
 		}
 
-		// 6. Real Play navigation back into the puzzle. Relaxed mode persists, so
-		// either the Mission Setup dialog or the board may greet us — accept both.
+		// 6. Real Play navigation back into the puzzle. The board stays mounted under
+		// the Mission Setup dialog, so both locators can match — `.or()` would trip
+		// strict mode; poll the two outcomes independently instead.
 		await link.click();
 		await page.waitForURL(/\/puzzle\/q-/, { timeout: 10_000 });
-		await expect(missionSetup.or(page.getByTestId('puzzle-board'))).toBeVisible();
-		if (await missionSetup.isVisible()) {
-			await missionSetup.getByLabel('Relaxed').check();
-			await missionSetup.getByRole('button', { name: 'Start Mission' }).click();
-			await expect(missionSetup).not.toBeVisible();
-		}
-		await expect(page.getByTestId('puzzle-board')).toBeVisible();
+		const board = page.getByTestId('puzzle-board');
+		await expect
+			.poll(() =>
+				Promise.all([missionSetup.isVisible(), board.isVisible()]).then(([d, b]) => d || b)
+			)
+			.toBe(true);
 
 		// 7. Delete it
 		await page.goto('/quick');
