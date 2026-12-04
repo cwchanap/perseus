@@ -49,6 +49,7 @@ export const QUICK_PUZZLE_INDEX_KEY = 'quickPuzzle:index';
 export const QUICK_PUZZLE_KEY_PREFIX = 'quickPuzzle:';
 export const QUICK_PUZZLE_MAX_COUNT = 5;
 export const QUICK_PUZZLE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+export const QUICK_PUZZLE_RETENTION_DAYS = QUICK_PUZZLE_TTL_MS / 86_400_000;
 export const QUICK_PUZZLE_SCHEMA_VERSION = 1 as const;
 export const QUICK_PUZZLE_MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
 export const QUICK_PUZZLE_MAX_DIMENSION = 1200; // longest side in px after downscale

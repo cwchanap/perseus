@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { StoredQuickPuzzle } from '$lib/services/quickPuzzle/types';
+	import EmptyState from '$lib/components/EmptyState.svelte';
+	import { ICONS } from '$lib/constants/icons';
+	import {
+		QUICK_PUZZLE_MAX_COUNT,
+		QUICK_PUZZLE_RETENTION_DAYS,
+		type StoredQuickPuzzle
+	} from '$lib/services/quickPuzzle/types';
 
 	interface Props {
 		puzzles: StoredQuickPuzzle[];
@@ -33,28 +39,28 @@
 </script>
 
 {#if puzzles.length === 0}
-	<p
-		class="rounded border border-(--border) p-6 text-center text-sm text-(--text-2)"
-		data-testid="quick-list-empty"
-	>
-		Upload an image to create your first quick puzzle. Stays on your device for 7 days, max 5.
-	</p>
+	<EmptyState
+		icon={ICONS.bolt}
+		title="No quick puzzles yet"
+		message={`Upload an image to create your first quick puzzle. Stays on your device for ${QUICK_PUZZLE_RETENTION_DAYS} days, max ${QUICK_PUZZLE_MAX_COUNT}.`}
+		testId="quick-list-empty"
+	/>
 {:else}
-	<ul class="space-y-2" data-testid="quick-list">
+	<ul
+		class="arcade-panel divide-y divide-(--border) overflow-hidden rounded-[22px]"
+		data-testid="quick-list"
+	>
 		{#each puzzles as puzzle (puzzle.id)}
-			<li
-				class="flex items-center gap-3 rounded border border-(--border) bg-(--bg-1) p-3"
-				data-testid={`quick-list-row-${puzzle.id}`}
-			>
+			<li class="flex items-center gap-3 px-3 py-2" data-testid={`quick-list-row-${puzzle.id}`}>
 				<a
 					href={resolve('/puzzle/[id]', { id: puzzle.id })}
-					class="flex flex-1 items-center gap-3"
+					class="flex min-w-0 flex-1 items-center gap-3"
 					data-testid={`quick-list-link-${puzzle.id}`}
 				>
 					<img
 						src={puzzle.imageDataUrl}
 						alt=""
-						class="h-12 w-12 rounded object-cover"
+						class="h-[54px] w-[54px] shrink-0 rounded object-cover"
 						data-testid={`quick-list-thumb-${puzzle.id}`}
 					/>
 					<div class="min-w-0 flex-1">
@@ -63,15 +69,18 @@
 							{puzzle.pieceCount} pieces · {formatAge(puzzle.createdAt)}
 						</div>
 					</div>
+					<span class="arcade-btn shrink-0" aria-hidden="true">Play</span>
 				</a>
 				<button
 					type="button"
-					class="rounded border border-(--border) px-2 py-1 text-xs text-(--text-2) hover:text-(--hot)"
+					class="shrink-0 rounded border border-(--border) p-1.5 text-(--text-2) hover:text-(--hot)"
 					onclick={() => onDelete(puzzle.id)}
 					aria-label={`Delete ${puzzle.name}`}
 					data-testid={`quick-list-delete-${puzzle.id}`}
 				>
-					Delete
+					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4">
+						<path d={ICONS.trash} />
+					</svg>
 				</button>
 			</li>
 		{/each}
