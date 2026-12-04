@@ -108,14 +108,19 @@ describe('PuzzleImagePicker', () => {
 	});
 
 	it('keeps exactly one labelled file input, visually hidden yet focusable in idle', async () => {
-		await render(PuzzleImagePicker, pickerProps({ onSelect: vi.fn() }));
+		await render(
+			PuzzleImagePicker,
+			pickerProps({ helperText: 'PNG or JPEG up to 10 MB', onSelect: vi.fn() })
+		);
 
 		const inputs = document.querySelectorAll('input[type="file"]');
 		expect(inputs).toHaveLength(1);
 		const input = inputs[0] as HTMLInputElement;
-		expect(input.getAttribute('aria-labelledby')).toBe('picker-input-title');
+		expect(input.getAttribute('aria-describedby')).toBe('picker-input-helper');
 		// The referenced element must exist — a dangling ID would still satisfy the attribute.
-		expect(document.getElementById('picker-input-title')?.textContent).toBe('Choose an image');
+		expect(document.getElementById('picker-input-helper')?.textContent).toBe(
+			'PNG or JPEG up to 10 MB'
+		);
 
 		const style = getComputedStyle(input);
 		expect(style.display).not.toBe('none');
@@ -152,6 +157,7 @@ describe('PuzzleImagePicker', () => {
 
 			// The very nodes captured in idle — a hidden replacement would fail here.
 			expect(await page.getByLabelText('Choose an image').element()).toBe(input);
+			expect(input.labels?.[0]).toBe(label);
 			expect(input.hasAttribute('hidden')).toBe(true);
 			expect(label.hasAttribute('hidden')).toBe(true);
 			expect(getComputedStyle(input).display).toBe('none');
@@ -258,15 +264,18 @@ describe('PuzzleImagePicker', () => {
 		const input = fileInput();
 		input.focus();
 		setInputFiles(input, [stubFile()]);
-		expect(input.value).not.toBe('');
+		const valueBeforeChange = input.value;
+		expect(valueBeforeChange).not.toBe('');
 		dispatchChange(input);
 		expect(onSelect).not.toHaveBeenCalled();
-		expect(input.value).not.toBe('');
+		expect(input.value).toBe(valueBeforeChange);
 
 		await view.rerender({ status: 'ready', fileName: 'pic.png', previewUrl: THUMB_DATA_URL });
 		const remove = removeButton();
 		expect(remove.hasAttribute('disabled')).toBe(true);
 		remove.click();
+		// Native .click() is suppressed on disabled buttons; a synthetic event is not.
+		remove.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 		expect(onClear).not.toHaveBeenCalled();
 	});
 
