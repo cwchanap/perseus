@@ -28,7 +28,8 @@ export function createImageSelection({ retainBitmap, onDecodeError }: ImageSelec
 	let status = $state<ImageSelectionStatus>('idle');
 	// The decoded selection, retained from the preview probe. Owned here —
 	// closed when the selection is cleared, replaced, or the form unmounts.
-	let bitmap: ImageBitmap | null = null;
+	// $state.raw keeps the bitmap getter reactive without proxying the bitmap.
+	let bitmap: ImageBitmap | null = $state.raw(null);
 	// Fences async selection work (decode probe, thumbnail render) against
 	// newer selections/removals.
 	let generation = 0;
@@ -50,9 +51,9 @@ export function createImageSelection({ retainBitmap, onDecodeError }: ImageSelec
 		try {
 			decoded = await decodePuzzleImage(next);
 		} catch {
+			// Rejected input is invalid input: full reset, generation invalidated.
 			if (current !== generation) return false;
-			file = null;
-			status = 'idle';
+			clear();
 			onDecodeError("Couldn't read this image");
 			return false;
 		}
@@ -76,6 +77,10 @@ export function createImageSelection({ retainBitmap, onDecodeError }: ImageSelec
 			console.error('Failed to render image preview', e);
 			previewUrl = null;
 			status = 'preview-failed';
+		} finally {
+			// Non-retained bitmaps are only borrowed for the render attempt;
+			// close them exactly once whether the thumbnail succeeded or threw.
+			if (!retainBitmap) decoded.close();
 		}
 		return true;
 	}

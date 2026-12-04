@@ -46,16 +46,35 @@
 	const CHOOSER_CLASSES =
 		'flex cursor-pointer flex-col items-center gap-2 focus-within:[outline:2px_solid_var(--accent)] focus-within:[outline-offset:4px]';
 
+	// One filled layout holds both the preview/filename content and the single
+	// Remove control, so the button keeps its DOM identity — and focus — across
+	// probing/ready/preview-failed transitions.
+	const PREVIEW_CLASSES = 'relative mx-auto w-full max-w-80';
+	const ROW_CLASSES = 'mx-auto flex w-full max-w-80 items-center justify-between gap-3 px-2 py-1';
+	const REMOVE_OVERLAY_CLASSES =
+		'absolute top-0 right-0 flex items-center justify-center bg-(--hot) p-1 transition-opacity duration-150 hover:opacity-80';
+	const REMOVE_CLASSES =
+		'flex items-center justify-center bg-(--hot) p-1 transition-opacity duration-150 hover:opacity-80';
+
 	const chooserClass = $derived(status === 'idle' ? CHOOSER_CLASSES : undefined);
-	const previewStyle = $derived(ASPECT_STYLE[aspectRatio]);
+	const filledClass = $derived(status === 'ready' && previewUrl ? PREVIEW_CLASSES : ROW_CLASSES);
+	const filledStyle = $derived(
+		status === 'ready' && previewUrl ? ASPECT_STYLE[aspectRatio] : undefined
+	);
+	const removeClass = $derived(
+		status === 'ready' && previewUrl ? REMOVE_OVERLAY_CLASSES : REMOVE_CLASSES
+	);
 
 	let inputEl: HTMLInputElement | null = $state(null);
 	let removeButton: HTMLButtonElement | null = $state(null);
 	// Keyboard focus transfer between the chooser and the remove control.
 	let keyboardSelection = false;
 	let pendingChooserFocus = false;
+	let removeFocused = false;
 
 	function handleChange(event: Event) {
+		// Disabled pickers must not mutate the input or notify the owner.
+		if (disabled) return;
 		const input = event.target as HTMLInputElement;
 		// Capture before resetting so reselecting the same file fires change again.
 		const file = input.files?.[0] ?? null;
@@ -65,24 +84,26 @@
 	}
 
 	function handleClear() {
+		if (disabled) return;
 		pendingChooserFocus = true;
 		onClear();
 	}
 
 	$effect(() => {
 		if (status === 'idle') {
-			// The non-idle controls are gone; return focus to the chooser when the
-			// disappearing control held it, never stealing it from another field.
-			if ((pendingChooserFocus || keyboardSelection) && document.activeElement === document.body) {
+			// The filled controls are gone; return focus to the chooser only when a
+			// picker control held it before disappearing, never stealing it from
+			// another field.
+			if ((pendingChooserFocus || removeFocused) && document.activeElement === document.body) {
 				inputEl?.focus();
 			}
 			pendingChooserFocus = false;
 			keyboardSelection = false;
+			removeFocused = false;
 		} else if (keyboardSelection && removeButton) {
-			// Keyboard activation hid the input; keep focus inside the picker.
+			// Keyboard activation hid the input; keep focus on the Remove control.
 			removeButton.focus();
 			keyboardSelection = false;
-			pendingChooserFocus = true;
 		}
 	});
 </script>
@@ -91,72 +112,69 @@
 	data-testid={testId}
 	class="border border-dashed border-(--border-bright) bg-(--bg-0) p-6 transition-colors duration-150 hover:border-(--accent-dim)"
 >
-	{#if status === 'ready' && previewUrl}
-		<div class="relative mx-auto w-full max-w-80" style={previewStyle}>
-			<img src={previewUrl} alt="Preview" class="h-full w-full object-cover" />
-			<button
-				type="button"
-				bind:this={removeButton}
-				onclick={handleClear}
-				class="absolute top-0 right-0 flex items-center justify-center bg-(--hot) p-1
-transition-opacity duration-150 hover:opacity-80"
-				aria-label="Remove image"
-			>
-				<span class="text-white">x</span>
-			</button>
-		</div>
-	{:else if fileName}
-		<div class="mx-auto flex w-full max-w-80 items-center justify-between gap-3 px-2 py-1">
-			<div class="min-w-0">
-				<p class="truncate text-[0.72rem] font-(--font-mono) tracking-[0.03em] text-(--text-1)">
-					{fileName}
-				</p>
-				{#if status === 'preview-failed'}
-					<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">
-						Preview unavailable — still ready to upload
+	{#if status !== 'idle'}
+		<div class={filledClass} style={filledStyle}>
+			{#if status === 'ready' && previewUrl}
+				<img src={previewUrl} alt="Preview" class="h-full w-full object-cover" />
+			{:else}
+				<div class="min-w-0">
+					<p class="truncate text-[0.72rem] font-(--font-mono) tracking-[0.03em] text-(--text-1)">
+						{fileName}
 					</p>
-				{:else if status === 'probing'}
-					<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">Checking image…</p>
-				{/if}
-			</div>
+					{#if status === 'preview-failed'}
+						<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">
+							Preview unavailable — still ready to upload
+						</p>
+					{:else if status === 'probing'}
+						<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">Checking image…</p>
+					{/if}
+				</div>
+			{/if}
 			<button
 				type="button"
 				bind:this={removeButton}
 				onclick={handleClear}
-				class="flex items-center justify-center bg-(--hot) p-1
-transition-opacity duration-150 hover:opacity-80"
+				onfocus={() => (removeFocused = true)}
+				onblur={() => (removeFocused = false)}
+				class={removeClass}
 				aria-label="Remove image"
 			>
 				<span class="text-white">x</span>
 			</button>
 		</div>
-	{:else}
-		<label for={id} hidden={status !== 'idle'} class={chooserClass}>
-			{#if iconPath}
-				<svg viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5" aria-hidden="true">
-					<path d={iconPath} />
-				</svg>
-			{/if}
-			<span
-				class="text-[0.6rem] font-(--font-display) font-semibold tracking-[0.2em] text-(--accent)"
-			>
-				{label}
-			</span>
-			{#if helperText}
-				<span class="text-[0.62rem] font-(--font-mono) tracking-[0.05em] text-(--text-2)">
-					{helperText}
-				</span>
-			{/if}
-			<input
-				{id}
-				bind:this={inputEl}
-				type="file"
-				{accept}
-				class="sr-only"
-				hidden={status !== 'idle'}
-				onchange={handleChange}
-				{disabled}
-			/>
-		</label>
 	{/if}
+
+	<label for={id} hidden={status !== 'idle'} class={chooserClass}>
+		{#if iconPath}
+			<svg viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5" aria-hidden="true">
+				<path d={iconPath} />
+			</svg>
+		{/if}
+		<span
+			id="{id}-title"
+			class="text-[0.6rem] font-(--font-display) font-semibold tracking-[0.2em] text-(--accent)"
+		>
+			{label}
+		</span>
+		{#if helperText}
+			<span
+				id="{id}-helper"
+				class="text-[0.62rem] font-(--font-mono) tracking-[0.05em] text-(--text-2)"
+			>
+				{helperText}
+			</span>
+		{/if}
+		<input
+			{id}
+			bind:this={inputEl}
+			type="file"
+			{accept}
+			class="sr-only"
+			hidden={status !== 'idle'}
+			aria-labelledby="{id}-title"
+			aria-describedby={helperText ? `{id}-helper` : undefined}
+			onchange={handleChange}
+			{disabled}
+		/>
+	</label>
 </div>
