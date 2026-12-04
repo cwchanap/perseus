@@ -71,6 +71,10 @@ describe('QuickPuzzleUploader', () => {
 		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
 		const submit = page.getByRole('button', { name: /create puzzle/i });
 		await expect.element(submit).toBeDisabled();
+		// The E2E-relied-on testid resolves to the picker's file input.
+		expect(page.getByTestId('quick-uploader-file').element()).toBe(
+			await page.getByLabelText(/image/i).element()
+		);
 	});
 
 	it('auto-fills name from filename', async () => {
@@ -268,8 +272,9 @@ describe('QuickPuzzleUploader', () => {
 		input.dispatchEvent(new Event('change', { bubbles: true }));
 
 		decodes[0].reject(new Error('bad image'));
-		await expect.element(page.getByText("Couldn't read this image")).toBeInTheDocument();
-		expect(page.getByRole('alert').elements()).toHaveLength(1);
+		const alert = page.getByRole('alert');
+		await expect.element(alert).toHaveTextContent("Couldn't read this image");
+		expect(alert.elements()).toHaveLength(1);
 		await expect.element(page.getByLabelText(/name/i)).toHaveValue('');
 	});
 
@@ -280,13 +285,15 @@ describe('QuickPuzzleUploader', () => {
 		input.files = makeFileList([makeFile('broken.jpg', 'image/jpeg')]);
 		input.dispatchEvent(new Event('change', { bubbles: true }));
 		decodes[0].reject(new Error('bad image'));
-		await expect.element(page.getByText("Couldn't read this image")).toBeInTheDocument();
+		const alert = page.getByRole('alert');
+		await expect.element(alert).toHaveTextContent("Couldn't read this image");
+		expect(alert.elements()).toHaveLength(1);
 
 		input.files = makeFileList([makeFile('sunset.jpg', 'image/jpeg')]);
 		input.dispatchEvent(new Event('change', { bubbles: true }));
 		decodes[1].resolve(fakeBitmap());
 		await expect.element(page.getByLabelText(/name/i)).toHaveValue('sunset');
-		await expect.element(page.getByText("Couldn't read this image")).not.toBeInTheDocument();
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 	});
 
 	it('manual name typed during the probe survives the decode', async () => {
@@ -298,6 +305,8 @@ describe('QuickPuzzleUploader', () => {
 
 		await page.getByLabelText(/name/i).fill('My puzzle');
 		decodes[0].resolve(fakeBitmap());
+		// Readiness first, so the value is asserted after the decode settled.
+		await expect.element(page.getByTestId('quick-uploader-submit')).toBeEnabled();
 		await expect.element(page.getByLabelText(/name/i)).toHaveValue('My puzzle');
 	});
 
@@ -320,13 +329,19 @@ describe('QuickPuzzleUploader', () => {
 
 	it('a thumbnail-only failure keeps the file selectable', async () => {
 		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
+		// The helper logs the cosmetic thumbnail failure; keep the output pristine.
+		vi.spyOn(console, 'error').mockImplementation(() => {});
 		vi.mocked(HTMLCanvasElement.prototype.toDataURL).mockImplementation(() => {
 			throw new Error('encode failed');
 		});
+		const decodes = deferDecode();
 		const input = (await page.getByLabelText(/image/i).element()) as HTMLInputElement;
 		input.files = makeFileList([makeFile('beach.jpg', 'image/jpeg')]);
 		input.dispatchEvent(new Event('change', { bubbles: true }));
 
+		decodes[0].resolve(fakeBitmap());
+		// The picker's preview-failed fallback proves the forced failure was reached.
+		await expect.element(page.getByText(/Preview unavailable/)).toBeInTheDocument();
 		await expect.element(page.getByLabelText(/name/i)).toHaveValue('beach');
 		await expect.element(page.getByTestId('quick-uploader-submit')).toBeEnabled();
 		expect(page.getByRole('alert').elements()).toHaveLength(0);
@@ -346,14 +361,14 @@ describe('QuickPuzzleUploader', () => {
 		form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 		expect(onSubmit).not.toHaveBeenCalled();
 
+		// Settle the probe so the busy leg cannot pass via the probing guard.
+		decodes[0].resolve(fakeBitmap());
+		await expect.element(submit).toBeEnabled();
+
 		await view.rerender({ onSubmit, busy: true });
 		await expect.element(submit).toBeDisabled();
 		form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
 		expect(onSubmit).not.toHaveBeenCalled();
-
-		await view.rerender({ onSubmit, busy: false });
-		decodes[0].resolve(fakeBitmap());
-		await expect.element(submit).toBeEnabled();
 	});
 
 	it('exposes real progressbar semantics with percent and zero-total values', async () => {
@@ -384,7 +399,8 @@ describe('QuickPuzzleUploader', () => {
 
 		input.files = makeFileList([makeFile('a.gif', 'image/gif')]);
 		input.dispatchEvent(new Event('change', { bubbles: true }));
-		await expect.element(page.getByText(/JPEG, PNG, or WebP/)).toBeInTheDocument();
-		expect(page.getByRole('alert').elements()).toHaveLength(1);
+		const alert = page.getByRole('alert');
+		await expect.element(alert).toHaveTextContent('Please choose a JPEG, PNG, or WebP image.');
+		expect(alert.elements()).toHaveLength(1);
 	});
 });

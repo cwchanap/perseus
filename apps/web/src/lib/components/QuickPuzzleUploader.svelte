@@ -145,17 +145,14 @@
 	}
 
 	const progressPct = $derived(
-		progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0
+		progress && progress.total > 0
+			? Math.min(100, Math.max(0, Math.round((progress.done / progress.total) * 100)))
+			: 0
 	);
 	let widthStyle = $derived(`width: ${progressPct}%;`);
 </script>
 
-<form
-	class="quick-uploader space-y-4"
-	onsubmit={handleSubmit}
-	novalidate
-	data-testid="quick-uploader"
->
+<form class="quick-uploader" onsubmit={handleSubmit} novalidate data-testid="quick-uploader">
 	<PuzzleCreateLayout>
 		{#snippet image()}
 			<PuzzleImagePicker
