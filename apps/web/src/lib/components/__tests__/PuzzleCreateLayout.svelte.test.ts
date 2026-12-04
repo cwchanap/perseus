@@ -12,7 +12,7 @@ function slotSnippet(testId: string) {
 }
 
 describe('PuzzleCreateLayout', () => {
-	it('renders the image snippet content before the fields snippet content in DOM order', async () => {
+	it('renders the image snippet before the fields snippet in DOM order', async () => {
 		render(PuzzleCreateLayout, {
 			image: slotSnippet('layout-image'),
 			fields: slotSnippet('layout-fields')
@@ -31,6 +31,6 @@ describe('PuzzleCreateLayout', () => {
 
 		expect(document.querySelector('form')).toBeNull();
 		const fields = (await page.getByTestId('layout-fields').element()) as HTMLElement;
-		expect(fields.closest('.arcade-panel')).not.toBeNull();
+		expect(fields.parentElement?.classList.contains('arcade-panel')).toBe(true);
 	});
 });
