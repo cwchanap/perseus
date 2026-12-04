@@ -16,5 +16,7 @@ export const ICONS = {
 	check: 'M9.5 16.2L5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z',
 	replay: 'M12 5V2L7 6l5 4V7a5 5 0 11-5 5H5a7 7 0 107-7z',
 	trash: 'M9 3h6l1 2h4v2H4V5h4zm-3 6h12l-1 12H7zm4 2v8h1.5v-8zm2.5 0v8H14v-8z',
-	warning: 'M12 2L1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z'
+	warning: 'M12 2L1 21h22zm-1 7h2v6h-2zm0 8h2v2h-2z',
+	close:
+		'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'
 } as const;

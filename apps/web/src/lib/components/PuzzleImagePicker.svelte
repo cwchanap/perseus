@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { ICONS } from '$lib/constants/icons';
+	import { puzzleAspectRatioStyle } from '$lib/constants/puzzleAspect';
 	import type { PuzzleAspectRatio } from '@perseus/types';
 	import type { ImageSelectionStatus } from '$lib/services/createImageSelection.svelte';
 
@@ -35,32 +37,23 @@
 		onClear
 	}: Props = $props();
 
-	const ASPECT_STYLE: Record<PuzzleAspectRatio, string> = {
-		'1:1': 'aspect-ratio: 1 / 1;',
-		'4:3': 'aspect-ratio: 4 / 3;',
-		'3:4': 'aspect-ratio: 3 / 4;'
-	};
-
 	// Display utilities would override the hidden attribute's display:none, so
 	// the chooser's layout classes only apply while it is visible.
 	const CHOOSER_CLASSES =
 		'flex cursor-pointer flex-col items-center gap-2 focus-within:[outline:2px_solid_var(--accent)] focus-within:[outline-offset:4px]';
 
-	// One filled layout holds both the preview/filename content and the single
-	// Remove control, so the button keeps its DOM identity — and focus — across
+	// One filled layout holds the preview/filename content and the single Remove
+	// control, so the button keeps its DOM identity — and focus — across
 	// probing/ready/preview-failed transitions.
-	const PREVIEW_CLASSES = 'relative mx-auto w-full max-w-80';
-	const ROW_CLASSES = 'mx-auto flex w-full max-w-80 items-center justify-between gap-3 px-2 py-1';
+	const FILLED_CLASSES =
+		'relative flex w-full max-w-[320px] max-[760px]:max-w-[220px] flex-col items-center gap-3';
+	const CROP_CLASSES = 'w-full overflow-hidden';
 	const REMOVE_OVERLAY_CLASSES =
 		'absolute top-0 right-0 flex items-center justify-center bg-(--hot) p-1 transition-opacity duration-150 hover:opacity-80';
 	const REMOVE_CLASSES =
 		'flex items-center justify-center bg-(--hot) p-1 transition-opacity duration-150 hover:opacity-80';
 
 	const chooserClass = $derived(status === 'idle' ? CHOOSER_CLASSES : undefined);
-	const filledClass = $derived(status === 'ready' && previewUrl ? PREVIEW_CLASSES : ROW_CLASSES);
-	const filledStyle = $derived(
-		status === 'ready' && previewUrl ? ASPECT_STYLE[aspectRatio] : undefined
-	);
 	const removeClass = $derived(
 		status === 'ready' && previewUrl ? REMOVE_OVERLAY_CLASSES : REMOVE_CLASSES
 	);
@@ -128,26 +121,29 @@
 
 <div
 	data-testid={testId}
-	class="border border-dashed border-(--border-bright) bg-(--bg-0) p-6 transition-colors duration-150 hover:border-(--accent-dim)"
+	class="dropzone p-6 {status === 'idle'
+		? 'border-2 border-dashed border-(--border-bright) transition-colors duration-150 hover:border-(--accent-dim)'
+		: 'flex min-h-[360px] flex-col items-center justify-center border-2 border-(--accent) max-[760px]:min-h-[220px]'}"
 >
 	{#if status !== 'idle'}
-		<div class={filledClass} style={filledStyle}>
+		<div class={FILLED_CLASSES}>
 			{#if status === 'ready' && previewUrl}
-				<img src={previewUrl} alt="Preview" class="h-full w-full object-cover" />
-			{:else}
-				<div class="min-w-0">
-					<p class="truncate text-[0.72rem] font-(--font-mono) tracking-[0.03em] text-(--text-1)">
-						{fileName}
-					</p>
-					{#if status === 'preview-failed'}
-						<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">
-							Preview unavailable — still ready to upload
-						</p>
-					{:else if status === 'probing'}
-						<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">Checking image…</p>
-					{/if}
+				<div class={CROP_CLASSES} style={puzzleAspectRatioStyle(aspectRatio)}>
+					<img src={previewUrl} alt="Preview" class="h-full w-full object-cover" />
 				</div>
 			{/if}
+			<div class="w-full min-w-0 text-center">
+				<p class="truncate text-[0.72rem] font-(--font-mono) tracking-[0.03em] text-(--text-1)">
+					{fileName}
+				</p>
+				{#if status === 'preview-failed'}
+					<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">
+						Preview unavailable — still ready to upload
+					</p>
+				{:else if status === 'probing'}
+					<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">Checking image…</p>
+				{/if}
+			</div>
 			<button
 				type="button"
 				bind:this={removeButton}
@@ -156,16 +152,25 @@
 				aria-label="Remove image"
 				{disabled}
 			>
-				<span class="text-white">x</span>
+				<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4 text-white">
+					<path d={ICONS.close} />
+				</svg>
 			</button>
 		</div>
 	{/if}
 
 	<label for={id} hidden={status !== 'idle'} class={chooserClass}>
 		{#if iconPath}
-			<svg viewBox="0 0 24 24" fill="currentColor" class="h-5 w-5" aria-hidden="true">
-				<path d={iconPath} />
-			</svg>
+			<span class="flex size-[72px] items-center justify-center border border-(--accent-dim)">
+				<svg
+					viewBox="0 0 24 24"
+					fill="currentColor"
+					class="h-8 w-8 text-(--accent)"
+					aria-hidden="true"
+				>
+					<path d={iconPath} />
+				</svg>
+			</span>
 		{/if}
 		<span
 			id="{id}-title"
@@ -195,3 +200,16 @@
 		/>
 	</label>
 </div>
+
+<style>
+	/* Cyan glow surfacing the dropzone/preview panel, per the create-pages spec. */
+	.dropzone {
+		border-radius: 22px;
+		background-color: var(--bg-0);
+		background-image: radial-gradient(
+			circle at 50% 0%,
+			color-mix(in srgb, var(--accent) 18%, transparent),
+			transparent 70%
+		);
+	}
+</style>
