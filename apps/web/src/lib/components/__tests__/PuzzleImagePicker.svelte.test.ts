@@ -13,6 +13,7 @@ const THUMB_DATA_URL = 'data:image/webp;base64,cHJldmlldw==';
 interface PickerProps {
 	id: string;
 	testId?: string;
+	inputTestId?: string;
 	label: string;
 	helperText?: string;
 	iconPath?: string;
@@ -105,6 +106,11 @@ describe('PuzzleImagePicker', () => {
 		expect(document.getElementById('picker-input-helper')?.textContent).toBe(
 			'PNG or JPEG up to 10 MB'
 		);
+	});
+
+	it('maps an optional inputTestId onto the file input', async () => {
+		await render(PuzzleImagePicker, pickerProps({ inputTestId: 'quick-uploader-file' }));
+		expect(page.getByTestId('quick-uploader-file').element()).toBe(fileInput());
 	});
 
 	it('keeps exactly one labelled file input, visually hidden yet focusable in idle', async () => {

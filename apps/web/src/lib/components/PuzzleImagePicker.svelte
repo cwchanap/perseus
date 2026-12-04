@@ -7,6 +7,8 @@
 	interface Props {
 		id: string;
 		testId?: string;
+		/** data-testid for the file input itself (form suites locate it directly). */
+		inputTestId?: string;
 		/** Accessible name of the file input and its visible title. */
 		label: string;
 		helperText?: string;
@@ -24,6 +26,7 @@
 	let {
 		id,
 		testId,
+		inputTestId,
 		label,
 		helperText,
 		iconPath,
@@ -193,6 +196,7 @@
 			{id}
 			bind:this={inputEl}
 			type="file"
+			data-testid={inputTestId}
 			{accept}
 			class="sr-only"
 			hidden={status !== 'idle'}

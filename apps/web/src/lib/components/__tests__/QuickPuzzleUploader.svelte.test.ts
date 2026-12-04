@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import QuickPuzzleUploader from '../QuickPuzzleUploader.svelte';
@@ -11,6 +11,59 @@ function makeFileList(files: File[]): FileList {
 	const dt = new DataTransfer();
 	for (const f of files) dt.items.add(f);
 	return dt.files;
+}
+
+interface Deferred<T> {
+	promise: Promise<T>;
+	resolve: (value: T) => void;
+	reject: (reason?: unknown) => void;
+}
+
+function deferred<T>(): Deferred<T> {
+	let resolve!: (value: T) => void;
+	let reject!: (reason?: unknown) => void;
+	const promise = new Promise<T>((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+	return { promise, resolve, reject };
+}
+
+function fakeBitmap(): ImageBitmap {
+	return { width: 800, height: 600, close: vi.fn() };
+}
+
+const THUMBNAIL_DATA_URL = 'data:image/webp;base64,AAAA';
+
+let decode: Mock;
+
+beforeEach(() => {
+	// The synthetic fixtures are not decodable images; stub the decode probe so
+	// selection reaches the thumbnail render, and stub the canvas calls the
+	// thumbnail path makes. Focused regressions re-route `decode` through a
+	// deferred queue to control the probe.
+	decode = vi.fn(async () => fakeBitmap());
+	vi.stubGlobal('createImageBitmap', decode);
+	vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+		drawImage: vi.fn()
+	} as unknown as CanvasRenderingContext2D);
+	vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(THUMBNAIL_DATA_URL);
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+/** Route every createImageBitmap call through a deferred the test resolves. */
+function deferDecode(): Deferred<ImageBitmap>[] {
+	const queue: Deferred<ImageBitmap>[] = [];
+	decode.mockImplementation(() => {
+		const pending = deferred<ImageBitmap>();
+		queue.push(pending);
+		return pending.promise;
+	});
+	return queue;
 }
 
 describe('QuickPuzzleUploader', () => {
@@ -205,5 +258,133 @@ describe('QuickPuzzleUploader', () => {
 		});
 		await expect.element(page.getByTestId('quick-uploader-progress')).toBeVisible();
 		await expect.element(page.getByText(/Generating piece 0\/0/)).toBeInTheDocument();
+	});
+
+	it('decode rejection leaves an empty name and exactly one alert', async () => {
+		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
+		const decodes = deferDecode();
+		const input = (await page.getByLabelText(/image/i).element()) as HTMLInputElement;
+		input.files = makeFileList([makeFile('broken.jpg', 'image/jpeg')]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+
+		decodes[0].reject(new Error('bad image'));
+		await expect.element(page.getByText("Couldn't read this image")).toBeInTheDocument();
+		expect(page.getByRole('alert').elements()).toHaveLength(1);
+		await expect.element(page.getByLabelText(/name/i)).toHaveValue('');
+	});
+
+	it('next valid selection clears the alert and autofills its name', async () => {
+		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
+		const decodes = deferDecode();
+		const input = (await page.getByLabelText(/image/i).element()) as HTMLInputElement;
+		input.files = makeFileList([makeFile('broken.jpg', 'image/jpeg')]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		decodes[0].reject(new Error('bad image'));
+		await expect.element(page.getByText("Couldn't read this image")).toBeInTheDocument();
+
+		input.files = makeFileList([makeFile('sunset.jpg', 'image/jpeg')]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		decodes[1].resolve(fakeBitmap());
+		await expect.element(page.getByLabelText(/name/i)).toHaveValue('sunset');
+		await expect.element(page.getByText("Couldn't read this image")).not.toBeInTheDocument();
+	});
+
+	it('manual name typed during the probe survives the decode', async () => {
+		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
+		const decodes = deferDecode();
+		const input = (await page.getByLabelText(/image/i).element()) as HTMLInputElement;
+		input.files = makeFileList([makeFile('beach.jpg', 'image/jpeg')]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+
+		await page.getByLabelText(/name/i).fill('My puzzle');
+		decodes[0].resolve(fakeBitmap());
+		await expect.element(page.getByLabelText(/name/i)).toHaveValue('My puzzle');
+	});
+
+	it('a cleared probe cannot autofill the name or show a preview', async () => {
+		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
+		const decodes = deferDecode();
+		const input = (await page.getByLabelText(/image/i).element()) as HTMLInputElement;
+		input.files = makeFileList([makeFile('beach.jpg', 'image/jpeg')]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		input.files = makeFileList([]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+
+		const bitmap = fakeBitmap();
+		decodes[0].resolve(bitmap);
+		// The stale select has settled once its decode is closed out.
+		await vi.waitFor(() => expect(bitmap.close).toHaveBeenCalled());
+		await expect.element(page.getByLabelText(/name/i)).toHaveValue('');
+		await expect.element(page.getByAltText('Preview')).not.toBeInTheDocument();
+	});
+
+	it('a thumbnail-only failure keeps the file selectable', async () => {
+		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
+		vi.mocked(HTMLCanvasElement.prototype.toDataURL).mockImplementation(() => {
+			throw new Error('encode failed');
+		});
+		const input = (await page.getByLabelText(/image/i).element()) as HTMLInputElement;
+		input.files = makeFileList([makeFile('beach.jpg', 'image/jpeg')]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+
+		await expect.element(page.getByLabelText(/name/i)).toHaveValue('beach');
+		await expect.element(page.getByTestId('quick-uploader-submit')).toBeEnabled();
+		expect(page.getByRole('alert').elements()).toHaveLength(0);
+	});
+
+	it('guards submit while probing and while busy', async () => {
+		const onSubmit = vi.fn();
+		const view = await render(QuickPuzzleUploader, { onSubmit });
+		const decodes = deferDecode();
+		const input = (await page.getByLabelText(/image/i).element()) as HTMLInputElement;
+		input.files = makeFileList([makeFile('beach.jpg', 'image/jpeg')]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+
+		const submit = page.getByTestId('quick-uploader-submit');
+		await expect.element(submit).toBeDisabled();
+		const form = page.getByTestId('quick-uploader').element() as HTMLFormElement;
+		form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		expect(onSubmit).not.toHaveBeenCalled();
+
+		await view.rerender({ onSubmit, busy: true });
+		await expect.element(submit).toBeDisabled();
+		form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+		expect(onSubmit).not.toHaveBeenCalled();
+
+		await view.rerender({ onSubmit, busy: false });
+		decodes[0].resolve(fakeBitmap());
+		await expect.element(submit).toBeEnabled();
+	});
+
+	it('exposes real progressbar semantics with percent and zero-total values', async () => {
+		const view = await render(QuickPuzzleUploader, {
+			onSubmit: vi.fn(),
+			busy: true,
+			progress: { done: 2, total: 8 }
+		});
+		const progressbar = page.getByRole('progressbar');
+		await expect.element(progressbar).toHaveAttribute('aria-valuenow', '25');
+		await expect.element(progressbar).toHaveAttribute('aria-valuemin', '0');
+		await expect.element(progressbar).toHaveAttribute('aria-valuemax', '100');
+		await expect.element(page.getByText(/Generating piece 2\/8/)).toBeInTheDocument();
+
+		await view.rerender({ onSubmit: vi.fn(), busy: true, progress: { done: 0, total: 0 } });
+		await expect.element(progressbar).toHaveAttribute('aria-valuenow', '0');
+		await expect.element(page.getByText(/Generating piece 0\/0/)).toBeInTheDocument();
+	});
+
+	it('a validator error replaces the prior decode error', async () => {
+		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
+		const decodes = deferDecode();
+		const input = (await page.getByLabelText(/image/i).element()) as HTMLInputElement;
+		input.files = makeFileList([makeFile('broken.jpg', 'image/jpeg')]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		decodes[0].reject(new Error('bad image'));
+		await expect.element(page.getByText("Couldn't read this image")).toBeInTheDocument();
+
+		input.files = makeFileList([makeFile('a.gif', 'image/gif')]);
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+		await expect.element(page.getByText(/JPEG, PNG, or WebP/)).toBeInTheDocument();
+		expect(page.getByRole('alert').elements()).toHaveLength(1);
 	});
 });
