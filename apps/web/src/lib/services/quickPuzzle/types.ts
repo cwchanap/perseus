@@ -60,3 +60,12 @@ export const QUICK_PUZZLE_DEFAULT_ASPECT_RATIO: PuzzleAspectRatio = '1:1';
 export const QUICK_PUZZLE_DEFAULT_PIECES = 16;
 export const QUICK_PUZZLE_ID_PREFIX = 'q-';
 export const QUICK_PUZZLE_ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+// Record's exact key union forces this label map to change when the MIME list does.
+export const QUICK_PUZZLE_ALLOWED_MIME_LABELS: Record<
+	(typeof QUICK_PUZZLE_ALLOWED_MIMES)[number],
+	string
+> = {
+	'image/jpeg': 'JPEG',
+	'image/png': 'PNG',
+	'image/webp': 'WebP'
+};

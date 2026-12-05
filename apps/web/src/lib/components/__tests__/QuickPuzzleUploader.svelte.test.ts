@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import QuickPuzzleUploader from '../QuickPuzzleUploader.svelte';
+import {
+	QUICK_PUZZLE_ALLOWED_MIME_LABELS,
+	QUICK_PUZZLE_ALLOWED_MIMES,
+	QUICK_PUZZLE_MAX_UPLOAD_BYTES
+} from '$lib/services/quickPuzzle/types';
 
 function makeFile(name: string, type: string, sizeBytes = 100): File {
 	return new File([new Uint8Array(sizeBytes)], name, { type });
@@ -77,6 +82,19 @@ describe('QuickPuzzleUploader', () => {
 		);
 	});
 
+	it('derives the accepted types and helper text from the upload constants', async () => {
+		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
+
+		const input = (await page.getByTestId('quick-uploader-file').element()) as HTMLInputElement;
+		expect(input.getAttribute('accept')).toBe(QUICK_PUZZLE_ALLOWED_MIMES.join(','));
+		const helper = document.getElementById('quick-uploader-image-helper');
+		expect(helper).not.toBeNull();
+		for (const mime of QUICK_PUZZLE_ALLOWED_MIMES) {
+			expect(helper?.textContent).toContain(QUICK_PUZZLE_ALLOWED_MIME_LABELS[mime]);
+		}
+		expect(helper?.textContent).toContain(`${QUICK_PUZZLE_MAX_UPLOAD_BYTES / (1024 * 1024)} MB`);
+	});
+
 	it('auto-fills name from filename', async () => {
 		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
 		const fileInput = await page.getByLabelText(/image/i).element();
@@ -93,6 +111,19 @@ describe('QuickPuzzleUploader', () => {
 		(fileInput as HTMLInputElement).files = makeFileList([makeFile('a.gif', 'image/gif')]);
 		(fileInput as HTMLInputElement).dispatchEvent(new Event('change', { bubbles: true }));
 		await expect.element(page.getByText(/JPEG, PNG, or WebP/)).toBeInTheDocument();
+	});
+
+	it('reports an unsupported browser instead of misreading the file as corrupt', async () => {
+		vi.stubGlobal('createImageBitmap', undefined);
+		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
+		const fileInput = await page.getByLabelText(/image/i).element();
+		(fileInput as HTMLInputElement).files = makeFileList([makeFile('a.jpg', 'image/jpeg')]);
+		(fileInput as HTMLInputElement).dispatchEvent(new Event('change', { bubbles: true }));
+
+		const alert = page.getByRole('alert');
+		await expect.element(alert).toHaveTextContent("Your browser doesn't support quick puzzles.");
+		expect(page.getByText("Couldn't read this image").query()).toBeNull();
+		await expect.element(page.getByLabelText(/name/i)).toHaveValue('');
 	});
 
 	it('shows inline error for files > 20 MB', async () => {

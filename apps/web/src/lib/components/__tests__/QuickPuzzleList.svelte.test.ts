@@ -53,10 +53,21 @@ describe('QuickPuzzleList', () => {
 		await expect.element(page.getByText(/48 pieces/)).toBeInTheDocument();
 		await expect.element(page.getByTestId('quick-list-link-q-a').getByText('Play')).toBeVisible();
 		await expect.element(page.getByTestId('quick-list-link-q-b').getByText('Play')).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Play Beach' })).toBeInTheDocument();
-		await expect.element(page.getByRole('link', { name: 'Play Forest' })).toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: /Beach/ })).toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: /Forest/ })).toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Delete Beach' })).toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: 'Delete Forest' })).toBeInTheDocument();
+	});
+
+	it('keeps the piece count and age in the play link accessible name', async () => {
+		render(QuickPuzzleList, {
+			puzzles: [makeStored({ id: 'q-a', name: 'Beach', createdAt: Date.now() - 2 * 86_400_000 })],
+			onDelete: vi.fn()
+		});
+
+		await expect
+			.element(page.getByRole('link', { name: /Beach[\s\S]*24 pieces[\s\S]*ago[\s\S]*Play/ }))
+			.toBeInTheDocument();
 	});
 
 	it('uses imageDataUrl for the thumbnail', async () => {
@@ -83,7 +94,7 @@ describe('QuickPuzzleList', () => {
 		const link = await page.getByTestId('quick-list-link-q-link').element();
 		expect((link as HTMLAnchorElement).getAttribute('href')).toContain('/puzzle/q-link');
 		expect(link.querySelector('button, a, input, select, textarea')).toBeNull();
-		await expect.element(page.getByRole('link', { name: 'Play Test' })).toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: /Test[\s\S]*Play$/ })).toBeInTheDocument();
 	});
 
 	it('truncates a long name at 390px and keeps Play and Delete fully on-screen', async () => {
@@ -98,7 +109,7 @@ describe('QuickPuzzleList', () => {
 			const link = await page.getByTestId('quick-list-link-q-long').element();
 			const nameEl = link.querySelector('.truncate') as HTMLElement;
 			expect(nameEl.scrollWidth).toBeGreaterThan(nameEl.clientWidth);
-			const play = link.querySelector('span[aria-hidden="true"]') as HTMLElement;
+			const play = link.querySelector('.play-btn') as HTMLElement;
 			const playRect = play.getBoundingClientRect();
 			expect(playRect.right).toBeLessThanOrEqual(390);
 			expect(playRect.left).toBeGreaterThanOrEqual(0);

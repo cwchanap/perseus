@@ -50,6 +50,18 @@ export function validateUploadFile(file: File): void {
 	}
 }
 
+export function validateQuickPuzzleBrowser(): void {
+	const hasOffscreen = typeof OffscreenCanvas !== 'undefined';
+	const hasDomCanvas =
+		typeof document !== 'undefined' && typeof document.createElement === 'function';
+	if (typeof createImageBitmap === 'undefined' || (!hasOffscreen && !hasDomCanvas)) {
+		throw new QuickPuzzleValidationError(
+			'unsupported-browser',
+			"Your browser doesn't support quick puzzles."
+		);
+	}
+}
+
 function validatePieceCount(count: number, aspectRatio: PuzzleAspectRatio): void {
 	if (
 		!Number.isInteger(count) ||
@@ -162,15 +174,7 @@ export async function generateQuickPuzzle(
 	const aspectRatio = options.aspectRatio ?? QUICK_PUZZLE_DEFAULT_ASPECT_RATIO;
 	validatePieceCount(pieceCount, aspectRatio);
 
-	const hasOffscreen = typeof OffscreenCanvas !== 'undefined';
-	const hasDomCanvas =
-		typeof document !== 'undefined' && typeof document.createElement === 'function';
-	if (typeof createImageBitmap === 'undefined' || (!hasOffscreen && !hasDomCanvas)) {
-		throw new QuickPuzzleValidationError(
-			'unsupported-browser',
-			"Your browser doesn't support quick puzzles."
-		);
-	}
+	validateQuickPuzzleBrowser();
 
 	const decoded = await decodeAndNormalize(file, pieceCount, aspectRatio);
 	const { rows, cols } = getGridDimensionsForAspectRatio(pieceCount, aspectRatio);

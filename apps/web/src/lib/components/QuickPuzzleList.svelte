@@ -52,7 +52,6 @@
 				<a
 					href={resolve('/puzzle/[id]', { id: puzzle.id })}
 					class="ql-link"
-					aria-label={`Play ${puzzle.name}`}
 					data-testid={`quick-list-link-${puzzle.id}`}
 				>
 					<img
@@ -67,7 +66,7 @@
 							{puzzle.pieceCount} pieces · {formatAge(puzzle.createdAt)}
 						</div>
 					</div>
-					<span class="arcade-btn play-btn shrink-0" aria-hidden="true">Play</span>
+					<span class="arcade-btn play-btn shrink-0">Play</span>
 				</a>
 				<button
 					type="button"
