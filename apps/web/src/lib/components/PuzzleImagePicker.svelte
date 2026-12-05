@@ -143,8 +143,11 @@
 					/>
 				{/if}
 				<div class="w-full min-w-0 text-center">
-					<p class="preview-file truncate">
-						{fileName}{showAspectInCaption ? ` · ${aspectRatio}` : ''}
+					<p class="preview-file inline-flex max-w-full items-center">
+						<span class="truncate">{fileName}</span>
+						{#if showAspectInCaption}
+							<span class="shrink-0">{` · ${aspectRatio}`}</span>
+						{/if}
 					</p>
 					{#if status === 'preview-failed'}
 						<p class="preview-note">Preview unavailable — you can still continue</p>
