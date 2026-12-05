@@ -4,11 +4,15 @@
 	import { ApiError, createPlayerPuzzle, getGoogleLoginUrl } from '$lib/services/api';
 	import { playerAuth } from '$lib/stores/playerAuth';
 	import { PUZZLE_CATEGORIES, type PuzzleCategory } from '$lib/constants/categories';
-	import {
-		decodePuzzleImage,
-		createImagePreviewDataUrl,
-		normalizePuzzleImageFile
-	} from '$lib/services/puzzleImage';
+	import { normalizePuzzleImageFile } from '$lib/services/puzzleImage';
+	import { createImageSelection } from '$lib/services/createImageSelection.svelte';
+	import DifficultyGems from '$lib/components/DifficultyGems.svelte';
+	import EmptyState from '$lib/components/EmptyState.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
+	import PuzzleCreateLayout from '$lib/components/PuzzleCreateLayout.svelte';
+	import PuzzleImagePicker from '$lib/components/PuzzleImagePicker.svelte';
+	import { ICONS } from '$lib/constants/icons';
+	import { PUZZLE_ASPECT_LABELS } from '$lib/constants/puzzleAspect';
 	import {
 		DEFAULT_PUZZLE_ASPECT_RATIO,
 		MAX_IMAGE_DIMENSION,
@@ -17,125 +21,48 @@
 		type PuzzleAspectRatio
 	} from '@perseus/types';
 
-	const ASPECT_LABELS: Record<PuzzleAspectRatio, string> = {
-		'1:1': '1:1 Square',
-		'4:3': '4:3 Landscape',
-		'3:4': '3:4 Portrait'
-	};
-	const ASPECT_STYLE: Record<PuzzleAspectRatio, string> = {
-		'1:1': 'aspect-ratio: 1 / 1;',
-		'4:3': 'aspect-ratio: 4 / 3;',
-		'3:4': 'aspect-ratio: 3 / 4;'
-	};
-
 	let name = $state('');
 	let category: PuzzleCategory | '' = $state('');
 	let aspectRatio = $state<PuzzleAspectRatio>(DEFAULT_PUZZLE_ASPECT_RATIO);
-	let imageFile: File | null = $state(null);
-	let imagePreview: string | null = $state(null);
-	let previewFailed = $state(false);
-	let imageInput: HTMLInputElement | null = $state(null);
 	let uploading = $state(false);
-	let probing = $state(false);
 	let formError: string | null = $state(null);
 	let successMessage: string | null = $state(null);
-	// Fences async selection work (decode probe, thumbnail render) against newer
-	// selections/removals.
-	let selectionGeneration = 0;
-	// The decoded selection, retained from the preview probe so submit does not
-	// decode the full-resolution original a second time. Owned here — closed
-	// when the selection is cleared or replaced.
-	let imageBitmap: ImageBitmap | null = null;
+	// The decode probe is the real validator: no MIME or size gate here (files
+	// with empty or nonstandard types decode fine), normalization re-encodes to
+	// JPEG regardless, and MAX_FILE_SIZE applies to the normalized image
+	// server-side, so large raw originals must pass through selection to decode.
+	const imageSelection = createImageSelection({
+		retainBitmap: true,
+		onDecodeError: (message) => (formError = message)
+	});
 
-	// The preview renders a bounded thumbnail, not the original: a full-size
-	// data URL retains ~1.3x the file size as a base64 string and forces a
-	// second full-resolution decode in the <img> — enough to kill a mobile
-	// tab on large captures. The original file still goes through
-	// normalization untouched.
-	const PREVIEW_MAX_DIMENSION = 640;
-
-	const previewAspectStyle = $derived(ASPECT_STYLE[aspectRatio]);
+	const probing = $derived(imageSelection.status === 'probing');
 	const normalizePieceCount = $derived(getDifficultyPieceCount(aspectRatio, 'hard'));
 	const googleLoginUrl = $derived(getGoogleLoginUrl('/upload'));
 
 	onMount(() => {
 		void playerAuth.refresh();
 		return () => {
-			// Fence pending decode probes (a late resolution must take the
-			// stale-generation path so its bitmap is closed, not stored) and
-			// release the retained bitmap — no other cleanup runs on unmount.
-			selectionGeneration++;
-			imageBitmap?.close();
-			imageBitmap = null;
+			// Release the retained bitmap and fence pending selection work; no
+			// other cleanup runs on unmount.
+			imageSelection.dispose();
 		};
 	});
 
-	function clearSelectedImage() {
-		imageFile = null;
-		imagePreview = null;
-		previewFailed = false;
-		probing = false;
-		selectionGeneration++;
-		imageBitmap?.close();
-		imageBitmap = null;
-		if (imageInput) {
-			imageInput.value = '';
-		}
-	}
-
-	async function previewDecodedImage(file: File, generation: number) {
-		let bitmap: ImageBitmap;
-		try {
-			bitmap = await decodePuzzleImage(file);
-		} catch {
-			if (generation === selectionGeneration) {
-				clearSelectedImage();
-				formError = "Couldn't read this image";
-			}
-			return;
-		} finally {
-			if (generation === selectionGeneration) probing = false;
-		}
-
-		if (generation !== selectionGeneration) {
-			bitmap.close();
-			return;
-		}
-
-		imageBitmap?.close();
-		imageBitmap = bitmap;
-		try {
-			imagePreview = createImagePreviewDataUrl(bitmap, PREVIEW_MAX_DIMENSION);
-		} catch (e) {
-			// A cosmetic failure is not a reason to discard a file that already
-			// passed the decode probe — keep the selection and show the
-			// filename fallback instead of a thumbnail.
-			console.error('Failed to render image preview', e);
-			imagePreview = null;
-			previewFailed = true;
-		}
-	}
-
-	function handleImageSelect(event: Event) {
-		const input = event.target as HTMLInputElement;
-		const file = input.files?.[0];
-
-		if (!file) return;
+	function handleImageSelect(file: File | null) {
+		if (!file || uploading) return;
 
 		formError = null;
 		successMessage = null;
+		void imageSelection.select(file);
+	}
 
-		// No MIME or size gate here: the decode probe is the real validator
-		// (files with empty or nonstandard types decode fine), normalization
-		// re-encodes to JPEG regardless, and MAX_FILE_SIZE applies to the
-		// normalized image server-side, so large raw originals must pass
-		// through selection to decode.
-		const generation = ++selectionGeneration;
-		imageFile = file;
-		imagePreview = null;
-		previewFailed = false;
-		probing = true;
-		void previewDecodedImage(file, generation);
+	function handleClearImage() {
+		// The in-flight upload borrows the retained bitmap; Remove must not
+		// close it out from under the pending request.
+		if (uploading) return;
+		formError = null;
+		imageSelection.clear();
 	}
 
 	function handleAspectChange(event: Event) {
@@ -148,12 +75,15 @@
 		name = '';
 		category = '';
 		aspectRatio = DEFAULT_PUZZLE_ASPECT_RATIO;
-		clearSelectedImage();
+		imageSelection.clear();
 		formError = null;
 	}
 
 	async function handleSubmit(event: Event) {
 		event.preventDefault();
+		// The disabled button is not a guard: a direct form submit must be
+		// ignored while an upload is in flight or the decode probe is pending.
+		if (uploading || imageSelection.status === 'probing') return;
 		formError = null;
 		successMessage = null;
 
@@ -162,6 +92,7 @@
 			return;
 		}
 
+		const imageFile = imageSelection.file;
 		if (!imageFile) {
 			formError = 'Please select an image';
 			return;
@@ -179,7 +110,7 @@
 					type: 'image/jpeg',
 					quality: 0.88
 				},
-				imageBitmap ?? undefined
+				imageSelection.bitmap ?? undefined
 			);
 			await createPlayerPuzzle(name.trim(), normalizedImage, category || undefined, aspectRatio);
 			successMessage =
@@ -203,169 +134,128 @@
 	<title>Upload Puzzle | Perseus</title>
 </svelte:head>
 
-<main
-	class="min-h-screen bg-(--bg-0)
-[background-image:linear-gradient(rgba(0,240,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.02)_1px,transparent_1px)]
-[background-size:40px_40px]"
+<section
+	class="mx-auto grid w-full max-w-[60rem] gap-4 px-4 pt-1 pb-12
+		md:gap-[22px] md:px-7 md:pt-2 md:pb-16"
 >
-	<div class="mx-auto max-w-[46rem] px-6 pt-8 pb-16 sm:px-8">
-		<header class="flex flex-wrap items-end justify-between gap-4 py-4">
-			<div>
-				<div
-					class="mb-1 text-[0.6rem] font-(--font-mono) tracking-[0.2em] text-(--accent) opacity-60"
-				>
-					// PERSEUS PLAYER
-				</div>
-				<h1
-					class="text-[clamp(1.25rem,4vw,2rem)] font-(--font-display) font-black tracking-[0.1em] text-(--text-0)"
-				>
-					UPLOAD PUZZLE
-				</h1>
-			</div>
-			<a
-				href={resolve('/')}
-				class="text-[0.58rem] font-(--font-display) font-semibold tracking-[0.2em] text-(--text-2)
-transition-colors duration-150 hover:text-(--accent)"
-			>
-				VIEW ARCADE
-			</a>
-		</header>
+	<PageHeader
+		kicker="Create"
+		title="Upload puzzle"
+		subtitle="Share an image with the arcade. Easy, Normal and Hard are made for you."
+	/>
 
-		<div
-			class="mb-8 h-px bg-[linear-gradient(90deg,transparent,var(--accent),transparent)] opacity-30"
-		></div>
-
-		{#if $playerAuth.status === 'loading'}
-			<div class="border border-(--border) bg-(--bg-1) p-10 text-center" role="status">
-				<div
-					class="mx-auto mb-4 h-7 w-7 rounded-full border-2 border-(--border) border-t-(--accent)
-motion-safe:animate-[spin-cw_0.75s_linear_infinite]
-motion-reduce:animate-none"
-				></div>
-				<p class="text-[0.65rem] font-(--font-mono) tracking-[0.18em] text-(--accent)">
-					VERIFYING PLAYER...
-				</p>
-			</div>
-		{:else if $playerAuth.status !== 'authenticated'}
-			<section class="border border-(--border) bg-(--bg-1) px-6 py-8 text-center">
-				<p class="mb-6 text-[0.8rem] font-(--font-mono) tracking-[0.06em] text-(--text-2)">
-					Sign in to upload puzzles to the server.
-				</p>
-				<!-- eslint-disable svelte/no-navigation-without-resolve -->
-				<a
-					href={googleLoginUrl}
-					class="inline-flex border border-(--accent) px-4 py-3 text-[0.65rem]
-font-(--font-display) font-bold tracking-[0.2em] text-(--accent)
-transition-all duration-200 hover:bg-(--accent-glow)"
-				>
-					SIGN IN WITH GOOGLE
-				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			</section>
-		{:else}
-			<section class="border border-(--border) bg-(--bg-1)">
-				<div
-					class="flex items-center justify-between border-b border-(--border) bg-(--bg-2) px-4 py-3"
-				>
-					<span
-						class="text-[0.6rem] font-(--font-display) font-semibold tracking-[0.2em] text-(--text-2)"
-					>
-						SERVER UPLOAD
-					</span>
-					<span class="text-[0.55rem] font-(--font-mono) tracking-[0.08em] text-(--text-2)">
-						Easy · Normal · Hard generated automatically
-					</span>
-				</div>
-
-				{#if successMessage}
-					<div
-						class="m-4 mb-0 flex flex-wrap items-center justify-between gap-x-3 gap-y-1
-border border-[rgba(0,255,136,0.4)] bg-[rgba(0,255,136,0.06)] px-4 py-3
-text-[0.72rem] font-(--font-mono) tracking-[0.05em] text-(--green)"
-						role="status"
-					>
-						<span>{successMessage}</span>
+	{#if $playerAuth.status === 'loading'}
+		<div class="arcade-panel px-6 py-10 text-center" role="status">
+			<p class="font-(family-name:--font-mono) text-[0.7rem] tracking-[0.18em] text-(--accent)">
+				VERIFYING PLAYER...
+			</p>
+		</div>
+	{:else if $playerAuth.status !== 'authenticated'}
+		<EmptyState
+			icon={ICONS.upload}
+			title="Sign in to upload"
+			message="Uploaded puzzles are shared with every player in the arcade."
+			testId="upload-sign-in"
+		>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
+			<a class="arcade-btn signin-cta" href={googleLoginUrl}> Sign in with Google </a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		</EmptyState>
+	{:else}
+		<form onsubmit={handleSubmit} class="grid gap-4 md:gap-[22px]">
+			{#if successMessage}
+				<div class="arcade-alert arcade-alert-success" role="status">
+					<p>
+						<svg
+							viewBox="0 0 24 24"
+							fill="currentColor"
+							aria-hidden="true"
+							class="inline-block h-4 w-4 align-middle"
+						>
+							<path d={ICONS.check} />
+						</svg>
+						{successMessage}
 						<a
 							href={resolve('/profile')}
-							class="text-[0.65rem] font-(--font-display) font-bold tracking-[0.15em]
-underline decoration-dotted underline-offset-4 transition-opacity duration-150 hover:opacity-80"
+							class="font-(family-name:--font-display) text-[0.7rem] font-bold tracking-[0.12em]
+								whitespace-nowrap uppercase underline underline-offset-4"
 						>
-							View my puzzles
+							View my puzzles →
 						</a>
-					</div>
-				{/if}
+					</p>
+				</div>
+			{/if}
 
-				{#if formError}
-					<div
-						class="m-4 mb-0 border border-(--hot-dim) bg-[rgba(255,0,102,0.06)] px-4 py-3
-text-[0.72rem] font-(--font-mono) tracking-[0.05em] text-(--hot)"
-						role="alert"
-					>
-						{formError}
-					</div>
-				{/if}
+			{#if formError}
+				<div class="arcade-alert arcade-alert-error" role="alert">{formError}</div>
+			{/if}
 
-				<form onsubmit={handleSubmit} class="flex flex-col gap-5 p-5">
+			<PuzzleCreateLayout>
+				{#snippet image()}
+					<PuzzleImagePicker
+						id="image-upload"
+						label="Choose an image"
+						iconPath={ICONS.upload}
+						helperText="Any image works. It's cropped and resized for you."
+						accept="image/*"
+						{aspectRatio}
+						showAspectInCaption
+						fileName={imageSelection.file?.name ?? null}
+						previewUrl={imageSelection.previewUrl}
+						status={imageSelection.status}
+						disabled={uploading}
+						onSelect={handleImageSelect}
+						onClear={handleClearImage}
+					/>
+				{/snippet}
+
+				{#snippet fields()}
 					<div class="flex flex-col gap-1.5">
-						<label
-							for="name"
-							class="text-[0.55rem] font-(--font-display) font-semibold tracking-[0.2em]
-text-(--text-2)"
-						>
-							PUZZLE NAME
-						</label>
+						<label for="name" class="arcade-label">Puzzle name</label>
 						<input
 							id="name"
 							type="text"
 							bind:value={name}
-							class="w-full border border-(--border) bg-(--bg-0) px-3.5 py-2.5
-text-[0.8rem] font-(--font-mono) text-(--text-0)
-transition-[border-color,box-shadow] duration-150 placeholder:text-(--text-2)
-focus:border-(--accent) focus:[box-shadow:0_0_12px_var(--accent-glow)]
-focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+							class="arcade-input"
 							placeholder="Enter puzzle name"
 							disabled={uploading}
 						/>
 					</div>
 
 					<div class="flex flex-col gap-1.5">
-						<label
-							for="aspect-ratio"
-							class="text-[0.55rem] font-(--font-display) font-semibold tracking-[0.2em]
-							text-(--text-2)"
-						>
-							ASPECT RATIO
-						</label>
+						<label for="aspect-ratio" class="arcade-label">Aspect ratio</label>
 						<select
 							id="aspect-ratio"
 							value={aspectRatio}
 							onchange={handleAspectChange}
 							disabled={uploading}
-							class="w-full appearance-none border border-(--border) bg-(--bg-0) px-3.5 py-2.5
-							text-[0.8rem] font-(--font-mono) text-(--text-0)"
+							class="arcade-input"
 						>
-							{#each Object.entries(ASPECT_LABELS) as [value, label] (value)}
+							{#each Object.entries(PUZZLE_ASPECT_LABELS) as [value, label] (value)}
 								<option {value}>{label}</option>
 							{/each}
 						</select>
+						<div class="flex flex-wrap items-center gap-3">
+							<DifficultyGems
+								difficulty="easy"
+								pieceCount={getDifficultyPieceCount(aspectRatio, 'easy')}
+							/>
+							<DifficultyGems
+								difficulty="normal"
+								pieceCount={getDifficultyPieceCount(aspectRatio, 'normal')}
+							/>
+							<DifficultyGems
+								difficulty="hard"
+								pieceCount={getDifficultyPieceCount(aspectRatio, 'hard')}
+							/>
+						</div>
 					</div>
 
 					<div class="flex flex-col gap-1.5">
-						<label
-							for="category"
-							class="text-[0.55rem] font-(--font-display) font-semibold tracking-[0.2em]
-text-(--text-2)"
-						>
-							CATEGORY
-							<span class="font-normal opacity-60">(OPTIONAL)</span>
+						<label for="category" class="arcade-label">
+							Category <span class="font-normal opacity-60">(optional)</span>
 						</label>
-						<select
-							id="category"
-							bind:value={category}
-							disabled={uploading}
-							class="w-full appearance-none border border-(--border) bg-(--bg-0) px-3.5 py-2.5
-text-[0.8rem] font-(--font-mono) text-(--text-0)"
-						>
+						<select id="category" bind:value={category} disabled={uploading} class="arcade-input">
 							<option value="">No category</option>
 							{#each PUZZLE_CATEGORIES as cat (cat)}
 								<option value={cat}>{cat}</option>
@@ -373,100 +263,33 @@ text-[0.8rem] font-(--font-mono) text-(--text-0)"
 						</select>
 					</div>
 
-					<div class="flex flex-col gap-1.5">
-						<span
-							id="image-label"
-							class="text-[0.55rem] font-(--font-display) font-semibold tracking-[0.2em] text-(--text-2)"
-						>
-							IMAGE
-						</span>
-						<div
-							class="border border-dashed border-(--border-bright) bg-(--bg-0) p-6 transition-colors duration-150 hover:border-(--accent-dim)"
-						>
-							{#if imagePreview}
-								<div class="relative mx-auto w-full max-w-80" style={previewAspectStyle}>
-									<img src={imagePreview} alt="Preview" class="h-full w-full object-cover" />
-									<button
-										type="button"
-										onclick={clearSelectedImage}
-										class="absolute top-0 right-0 flex items-center justify-center bg-(--hot) p-1
-transition-opacity duration-150 hover:opacity-80"
-										aria-label="Remove image"
-									>
-										<span class="text-white">x</span>
-									</button>
-								</div>
-							{:else if imageFile}
-								<div
-									class="mx-auto flex w-full max-w-80 items-center justify-between gap-3 px-2 py-1"
-								>
-									<div class="min-w-0">
-										<p
-											class="truncate text-[0.72rem] font-(--font-mono) tracking-[0.03em] text-(--text-1)"
-										>
-											{imageFile.name}
-										</p>
-										{#if previewFailed}
-											<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">
-												Preview unavailable — still ready to upload
-											</p>
-										{:else if probing}
-											<p class="text-[0.62rem] font-(--font-mono) text-(--text-2)">
-												Checking image…
-											</p>
-										{/if}
-									</div>
-									<button
-										type="button"
-										onclick={clearSelectedImage}
-										class="flex items-center justify-center bg-(--hot) p-1
-	transition-opacity duration-150 hover:opacity-80"
-										aria-label="Remove image"
-									>
-										<span class="text-white">x</span>
-									</button>
-								</div>
-							{:else}
-								<label
-									for="image-upload"
-									class="flex cursor-pointer flex-col items-center gap-2
-focus-within:[outline:2px_solid_var(--accent)]
-focus-within:[outline-offset:4px]"
-								>
-									<span
-										class="text-[0.6rem] font-(--font-display) font-semibold tracking-[0.2em] text-(--accent)"
-									>
-										CLICK TO UPLOAD
-									</span>
-									<span class="text-[0.62rem] font-(--font-mono) tracking-[0.05em] text-(--text-2)">
-										Any image - resized automatically
-									</span>
-									<input
-										id="image-upload"
-										bind:this={imageInput}
-										type="file"
-										accept="image/*"
-										class="sr-only"
-										onchange={handleImageSelect}
-										disabled={uploading}
-									/>
-								</label>
-							{/if}
-						</div>
-					</div>
-
 					<button
 						type="submit"
-						disabled={uploading || probing || !name.trim() || !imageFile}
-						class="w-full border border-(--accent) px-4 py-3 text-[0.65rem]
-font-(--font-display) font-bold tracking-[0.2em] text-(--accent)
-transition-all duration-200 hover:bg-(--accent-glow)
-disabled:cursor-not-allowed disabled:opacity-40"
+						disabled={uploading || probing || !name.trim() || !imageSelection.file}
+						class="arcade-btn w-full gap-2"
 					>
+						<svg
+							viewBox="0 0 24 24"
+							fill="currentColor"
+							aria-hidden="true"
+							class="h-[15px] w-[15px]"
+						>
+							<path d={ICONS.upload} />
+						</svg>
 						{uploading ? 'UPLOADING...' : probing ? 'CHECKING IMAGE…' : 'UPLOAD PUZZLE'}
 					</button>
-				</form>
-			</section>
-		{/if}
-	</div>
-</main>
+				{/snippet}
+			</PuzzleCreateLayout>
+		</form>
+	{/if}
+</section>
+
+<!-- Unlayered + Svelte-scoped so it beats the unlayered `.arcade-btn` from
+	layout.css, which otherwise overrides the Tailwind utilities layer. -->
+<style>
+	.signin-cta {
+		gap: 0.5rem;
+		padding: 0.7rem 1.4rem;
+		font-size: 0.75rem;
+	}
+</style>

@@ -49,6 +49,7 @@ export const QUICK_PUZZLE_INDEX_KEY = 'quickPuzzle:index';
 export const QUICK_PUZZLE_KEY_PREFIX = 'quickPuzzle:';
 export const QUICK_PUZZLE_MAX_COUNT = 5;
 export const QUICK_PUZZLE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+export const QUICK_PUZZLE_RETENTION_DAYS = QUICK_PUZZLE_TTL_MS / 86_400_000;
 export const QUICK_PUZZLE_SCHEMA_VERSION = 1 as const;
 export const QUICK_PUZZLE_MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20 MB
 export const QUICK_PUZZLE_MAX_DIMENSION = 1200; // longest side in px after downscale
@@ -59,3 +60,12 @@ export const QUICK_PUZZLE_DEFAULT_ASPECT_RATIO: PuzzleAspectRatio = '1:1';
 export const QUICK_PUZZLE_DEFAULT_PIECES = 16;
 export const QUICK_PUZZLE_ID_PREFIX = 'q-';
 export const QUICK_PUZZLE_ALLOWED_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+// Record's exact key union forces this label map to change when the MIME list does.
+export const QUICK_PUZZLE_ALLOWED_MIME_LABELS: Record<
+	(typeof QUICK_PUZZLE_ALLOWED_MIMES)[number],
+	string
+> = {
+	'image/jpeg': 'JPEG',
+	'image/png': 'PNG',
+	'image/webp': 'WebP'
+};
