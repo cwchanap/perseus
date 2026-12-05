@@ -244,10 +244,13 @@
 
 			<button
 				type="submit"
-				class="arcade-btn w-full"
+				class="arcade-btn w-full gap-2"
 				disabled={busy || checking || !selection.file}
 				data-testid="quick-uploader-submit"
 			>
+				<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-[15px] w-[15px]">
+					<path d={ICONS.bolt} />
+				</svg>
 				{busy ? 'Generating…' : 'Create Puzzle'}
 			</button>
 		{/snippet}

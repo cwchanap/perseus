@@ -16,6 +16,8 @@
 		accept: string;
 		aspectRatio: PuzzleAspectRatio;
 		fileName: string | null;
+		/** Append ` · <ratio>` to the caption (Upload does; Quick's mockup omits it). */
+		showAspectInCaption?: boolean;
 		previewUrl: string | null;
 		status: ImageSelectionStatus;
 		disabled?: boolean;
@@ -33,6 +35,7 @@
 		accept,
 		aspectRatio,
 		fileName,
+		showAspectInCaption = false,
 		previewUrl,
 		status,
 		disabled = false,
@@ -133,7 +136,9 @@
 					/>
 				{/if}
 				<div class="w-full min-w-0 text-center">
-					<p class="preview-file truncate">{fileName}</p>
+					<p class="preview-file truncate">
+						{fileName}{showAspectInCaption ? ` · ${aspectRatio}` : ''}
+					</p>
 					{#if status === 'preview-failed'}
 						<p class="preview-note">Preview unavailable — you can still continue</p>
 					{:else if status === 'probing'}
@@ -181,6 +186,8 @@
 		align-items: center;
 		justify-content: center;
 		gap: 10px;
+		/* Fill the stretched grid row so the tile border spans the full panel height. */
+		height: 100%;
 		min-height: 360px;
 		padding: 24px;
 		border: 2px dashed var(--border-bright);
@@ -239,6 +246,7 @@
 		position: relative;
 		display: grid;
 		place-items: center;
+		height: 100%;
 		min-height: 360px;
 		padding: 18px;
 		border: 1px solid var(--accent-dim);

@@ -158,7 +158,9 @@
 			testId="upload-sign-in"
 		>
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
-			<a class="arcade-btn" href={googleLoginUrl}>Sign in with Google</a>
+			<a class="arcade-btn gap-2 px-[1.4rem] py-[0.7rem] text-[0.75rem]" href={googleLoginUrl}>
+				Sign in with Google
+			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</EmptyState>
 	{:else}
@@ -180,7 +182,7 @@
 							class="font-(family-name:--font-display) text-[0.7rem] font-bold tracking-[0.12em]
 								whitespace-nowrap uppercase underline underline-offset-4"
 						>
-							View my puzzles
+							View my puzzles →
 						</a>
 					</p>
 				</div>
@@ -199,6 +201,7 @@
 						helperText="Any image works. It's cropped and resized for you."
 						accept="image/*"
 						{aspectRatio}
+						showAspectInCaption
 						fileName={imageSelection.file?.name ?? null}
 						previewUrl={imageSelection.previewUrl}
 						status={imageSelection.status}
@@ -265,8 +268,16 @@
 					<button
 						type="submit"
 						disabled={uploading || probing || !name.trim() || !imageSelection.file}
-						class="arcade-btn w-full"
+						class="arcade-btn w-full gap-2"
 					>
+						<svg
+							viewBox="0 0 24 24"
+							fill="currentColor"
+							aria-hidden="true"
+							class="h-[15px] w-[15px]"
+						>
+							<path d={ICONS.upload} />
+						</svg>
 						{uploading ? 'UPLOADING...' : probing ? 'CHECKING IMAGE…' : 'UPLOAD PUZZLE'}
 					</button>
 				{/snippet}

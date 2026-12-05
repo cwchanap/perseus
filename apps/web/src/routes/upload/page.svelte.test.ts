@@ -288,7 +288,8 @@ describe('Upload Page', () => {
 
 		// The file passed the decode probe; a cosmetic preview failure must not
 		// discard it or surface a form error.
-		await expect.element(page.getByText('test.jpg')).toBeVisible();
+		// The caption carries the aspect suffix (Upload passes showAspectInCaption).
+		await expect.element(page.getByText(/test\.jpg/)).toBeVisible();
 		await expect.element(page.getByText(/Preview unavailable/)).toBeVisible();
 		expect(page.getByRole('alert').query()).toBeNull();
 		expect(
