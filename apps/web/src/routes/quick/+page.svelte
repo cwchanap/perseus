@@ -100,7 +100,9 @@
 		/>
 		{#if toast}
 			<p
-				class="mt-3 text-sm text-(--accent)"
+				class={toast.error
+					? 'arcade-alert arcade-alert-error mt-3'
+					: 'mt-3 text-sm text-(--accent)'}
 				role={toast.error ? 'alert' : 'status'}
 				data-testid="quick-toast"
 			>

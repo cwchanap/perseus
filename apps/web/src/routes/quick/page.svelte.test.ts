@@ -98,6 +98,9 @@ describe('Quick Page', () => {
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('generation failed');
 		await expect.element(page.getByTestId('quick-toast')).toHaveAttribute('role', 'alert');
+		const toastEl = await page.getByTestId('quick-toast').element();
+		expect(toastEl.classList.contains('arcade-alert')).toBe(true);
+		expect(toastEl.classList.contains('arcade-alert-error')).toBe(true);
 	});
 
 	it('clears a stale generation error when another image is selected', async () => {

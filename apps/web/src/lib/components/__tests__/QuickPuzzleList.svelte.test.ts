@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import QuickPuzzleList from '../QuickPuzzleList.svelte';
 // Isolated component renders do not load the route's layout.css, so the
 // Tailwind utilities (thumbnail sizing, truncation) need it imported here.
@@ -87,6 +87,27 @@ describe('QuickPuzzleList', () => {
 		render(QuickPuzzleList, { puzzles: [makeStored({ id: 'q-x' })], onDelete });
 		await page.getByTestId('quick-list-delete-q-x').click();
 		expect(onDelete).toHaveBeenCalledWith('q-x');
+	});
+
+	it('gives row controls pointer and keyboard focus styling', async () => {
+		render(QuickPuzzleList, { puzzles: [makeStored({ id: 'q-a' })], onDelete: vi.fn() });
+		const link = (await page.getByTestId('quick-list-link-q-a').element()) as HTMLAnchorElement;
+		const deleteButton = (await page
+			.getByTestId('quick-list-delete-q-a')
+			.element()) as HTMLButtonElement;
+		expect(getComputedStyle(deleteButton).cursor).toBe('pointer');
+
+		await userEvent.tab();
+		expect(document.activeElement).toBe(link);
+		expect(link.matches(':focus-visible')).toBe(true);
+		expect(getComputedStyle(link).outlineStyle).toBe('solid');
+		expect(getComputedStyle(link).outlineWidth).toBe('2px');
+
+		await userEvent.tab();
+		expect(document.activeElement).toBe(deleteButton);
+		expect(deleteButton.matches(':focus-visible')).toBe(true);
+		expect(getComputedStyle(deleteButton).outlineStyle).toBe('solid');
+		expect(getComputedStyle(deleteButton).outlineWidth).toBe('2px');
 	});
 
 	it('row has a link to /puzzle/<id>', async () => {

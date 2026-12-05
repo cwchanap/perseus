@@ -221,6 +221,13 @@
 		outline-offset: 4px;
 	}
 
+	.dropzone:has(input:disabled),
+	.dropzone:has(input:disabled):hover {
+		border-color: var(--border-bright);
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+
 	.drop-icon {
 		display: grid;
 		place-items: center;
@@ -302,7 +309,13 @@
 		border-radius: 13px;
 		background: rgba(10, 6, 32, 0.8);
 		color: var(--hot);
+		cursor: pointer;
 		transition: opacity 0.15s ease;
+	}
+
+	.preview-remove:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 
 	.preview-remove[hidden] {

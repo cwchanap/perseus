@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import type { PuzzleAspectRatio } from '@perseus/types';
 import type { ImageSelectionStatus } from '$lib/services/createImageSelection.svelte';
 import PuzzleImagePicker from '../PuzzleImagePicker.svelte';
@@ -281,6 +281,14 @@ describe('PuzzleImagePicker', () => {
 			pickerProps({ disabled: true, onSelect, onClear })
 		);
 
+		const label = idleLabel();
+		const borderBeforeHover = getComputedStyle(label).borderColor;
+		await userEvent.hover(label);
+		const labelStyle = getComputedStyle(label);
+		expect(labelStyle.cursor).toBe('not-allowed');
+		expect(labelStyle.opacity).toBe('0.5');
+		expect(labelStyle.borderColor).toBe(borderBeforeHover);
+
 		// A change while disabled and idle: no selection and the input keeps its value.
 		const input = fileInput();
 		input.focus();
@@ -314,6 +322,23 @@ describe('PuzzleImagePicker', () => {
 		expect(remove.getAttribute('aria-label')).toBe('Remove image');
 		// closest() includes the button itself, so start from its parent.
 		expect(remove.parentElement?.closest(INTERACTIVE_ANCESTOR)).toBeNull();
+	});
+
+	it('gives Remove pointer and keyboard focus styling', async () => {
+		await render(
+			PuzzleImagePicker,
+			pickerProps({ status: 'ready', fileName: 'pic.png', previewUrl: THUMB_DATA_URL })
+		);
+
+		const remove = removeButton();
+		expect(getComputedStyle(remove).cursor).toBe('pointer');
+
+		await userEvent.tab();
+		expect(document.activeElement).toBe(remove);
+		expect(remove.matches(':focus-visible')).toBe(true);
+		const style = getComputedStyle(remove);
+		expect(style.outlineStyle).toBe('solid');
+		expect(style.outlineWidth).toBe('2px');
 	});
 
 	it('reports an empty change as a null selection', async () => {

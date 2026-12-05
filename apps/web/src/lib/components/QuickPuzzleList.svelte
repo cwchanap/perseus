@@ -106,6 +106,11 @@
 		gap: 14px;
 	}
 
+	.ql-link:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+
 	.ql-thumb {
 		width: 54px;
 		height: 54px;
@@ -147,6 +152,12 @@
 		border-radius: 13px;
 		background: var(--bg-2);
 		color: var(--text-2);
+		cursor: pointer;
+	}
+
+	.ql-delete:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 
 	.ql-delete:hover {
