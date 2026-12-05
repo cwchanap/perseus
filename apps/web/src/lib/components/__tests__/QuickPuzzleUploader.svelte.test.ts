@@ -204,6 +204,22 @@ describe('QuickPuzzleUploader', () => {
 		await expect.element(submit).toBeDisabled();
 	});
 
+	it('clears the selection from the picker remove control', async () => {
+		const onSelectionChange = vi.fn();
+		render(QuickPuzzleUploader, { onSubmit: vi.fn(), onSelectionChange });
+		const fileInput = await page.getByLabelText(/image/i).element();
+		(fileInput as HTMLInputElement).files = makeFileList([makeFile('a.jpg', 'image/jpeg')]);
+		(fileInput as HTMLInputElement).dispatchEvent(new Event('change', { bubbles: true }));
+		const submit = page.getByRole('button', { name: /create puzzle/i });
+		await expect.element(submit).toBeEnabled();
+
+		onSelectionChange.mockClear();
+		await page.getByRole('button', { name: /remove image/i }).click();
+
+		await expect.element(submit).toBeDisabled();
+		expect(onSelectionChange).toHaveBeenCalledOnce();
+	});
+
 	it('derives name from filename without extension', async () => {
 		render(QuickPuzzleUploader, { onSubmit: vi.fn() });
 		const fileInput = await page.getByLabelText(/image/i).element();
