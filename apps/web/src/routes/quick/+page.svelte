@@ -83,13 +83,7 @@
 		kicker="Stays on this device"
 		title="Quick puzzle"
 		subtitle={`Play any image right away. Kept here for ${QUICK_PUZZLE_RETENTION_DAYS} days, up to ${QUICK_PUZZLE_MAX_COUNT} puzzles.`}
-	>
-		{#snippet badge()}
-			<span class="arcade-chip" data-testid="quick-count-chip">
-				{puzzles.length}/{QUICK_PUZZLE_MAX_COUNT}
-			</span>
-		{/snippet}
-	</PageHeader>
+	/>
 
 	<section class="min-w-0">
 		<QuickPuzzleUploader onSubmit={handleSubmit} {busy} {progress} />
@@ -99,7 +93,12 @@
 	</section>
 
 	<section class="min-w-0">
-		<h2 class="arcade-section-title mb-3">My Quick Puzzles</h2>
+		<div class="mb-3 flex items-center gap-3">
+			<h2 class="arcade-section-title">My quick puzzles</h2>
+			<span class="arcade-chip" data-testid="quick-count-chip">
+				{puzzles.length} / {QUICK_PUZZLE_MAX_COUNT}
+			</span>
+		</div>
 		<QuickPuzzleList {puzzles} onDelete={handleDelete} />
 	</section>
 </section>
