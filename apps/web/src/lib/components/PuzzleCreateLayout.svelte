@@ -18,23 +18,19 @@
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 22px;
-		align-items: start;
+		align-items: stretch;
 	}
 
 	.create-fields {
 		display: grid;
 		gap: 18px;
-		padding: 20px;
+		padding: 20px 22px 22px;
 	}
 
 	@media (max-width: 760px) {
 		.create-grid {
 			grid-template-columns: minmax(0, 1fr);
 			gap: 16px;
-		}
-
-		.create-fields {
-			padding: 16px;
 		}
 	}
 </style>
