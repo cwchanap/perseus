@@ -135,7 +135,8 @@
 </svelte:head>
 
 <section
-	class="mx-auto grid w-full max-w-[60rem] gap-4 px-4 pt-1 pb-12 md:gap-[22px] md:px-7 md:pt-2 md:pb-16"
+	class="mx-auto grid w-full max-w-[60rem] gap-4 px-4 pt-1 pb-12
+		md:gap-[22px] md:px-7 md:pt-2 md:pb-16"
 >
 	<PageHeader
 		kicker="Create"
@@ -164,16 +165,24 @@
 		<form onsubmit={handleSubmit} class="grid gap-4 md:gap-[22px]">
 			{#if successMessage}
 				<div class="arcade-alert arcade-alert-success" role="status">
-					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4 shrink-0">
-						<path d={ICONS.check} />
-					</svg>
-					<span>{successMessage}</span>
-					<a
-						href={resolve('/profile')}
-						class="font-(family-name:--font-display) text-[0.7rem] font-bold tracking-[0.12em] whitespace-nowrap uppercase underline underline-offset-4"
-					>
-						View my puzzles
-					</a>
+					<p>
+						<svg
+							viewBox="0 0 24 24"
+							fill="currentColor"
+							aria-hidden="true"
+							class="inline-block h-4 w-4 align-middle"
+						>
+							<path d={ICONS.check} />
+						</svg>
+						{successMessage}
+						<a
+							href={resolve('/profile')}
+							class="font-(family-name:--font-display) text-[0.7rem] font-bold tracking-[0.12em]
+								whitespace-nowrap uppercase underline underline-offset-4"
+						>
+							View my puzzles
+						</a>
+					</p>
 				</div>
 			{/if}
 
