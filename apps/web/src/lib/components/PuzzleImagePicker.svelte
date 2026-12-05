@@ -108,7 +108,7 @@
 	});
 </script>
 
-<div data-testid={testId}>
+<div data-testid={testId} class="h-full">
 	{#if status !== 'idle'}
 		<div class="preview">
 			<!-- One control across probing/ready/preview-failed so it keeps focus; hidden

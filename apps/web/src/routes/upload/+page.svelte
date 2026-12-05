@@ -158,9 +158,7 @@
 			testId="upload-sign-in"
 		>
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
-			<a class="arcade-btn gap-2 px-[1.4rem] py-[0.7rem] text-[0.75rem]" href={googleLoginUrl}>
-				Sign in with Google
-			</a>
+			<a class="arcade-btn signin-cta" href={googleLoginUrl}> Sign in with Google </a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</EmptyState>
 	{:else}
@@ -285,3 +283,13 @@
 		</form>
 	{/if}
 </section>
+
+<!-- Unlayered + Svelte-scoped so it beats the unlayered `.arcade-btn` from
+	layout.css, which otherwise overrides the Tailwind utilities layer. -->
+<style>
+	.signin-cta {
+		gap: 0.5rem;
+		padding: 0.7rem 1.4rem;
+		font-size: 0.75rem;
+	}
+</style>
