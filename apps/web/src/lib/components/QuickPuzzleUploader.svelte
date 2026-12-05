@@ -6,12 +6,18 @@
 		type PuzzleAspectRatio
 	} from '@perseus/types';
 	import {
+		QUICK_PUZZLE_ALLOWED_MIME_LABELS,
+		QUICK_PUZZLE_ALLOWED_MIMES,
 		QUICK_PUZZLE_DEFAULT_ASPECT_RATIO,
 		QUICK_PUZZLE_DEFAULT_PIECES,
 		QUICK_PUZZLE_MAX_PIECES,
+		QUICK_PUZZLE_MAX_UPLOAD_BYTES,
 		QUICK_PUZZLE_MIN_PIECES
 	} from '$lib/services/quickPuzzle/types';
-	import { validateUploadFile } from '$lib/services/quickPuzzle/generator';
+	import {
+		validateQuickPuzzleBrowser,
+		validateUploadFile
+	} from '$lib/services/quickPuzzle/generator';
 	import { createImageSelection } from '$lib/services/createImageSelection.svelte';
 	import PuzzleCreateLayout from '$lib/components/PuzzleCreateLayout.svelte';
 	import PuzzleImagePicker from '$lib/components/PuzzleImagePicker.svelte';
@@ -27,11 +33,12 @@
 
 	interface Props {
 		onSubmit: (args: SubmitArgs) => void;
+		onSelectionChange?: () => void;
 		busy?: boolean;
 		progress?: { done: number; total: number } | null;
 	}
 
-	let { onSubmit, busy = false, progress = null }: Props = $props();
+	let { onSubmit, onSelectionChange, busy = false, progress = null }: Props = $props();
 
 	let name = $state('');
 	let aspectRatio = $state<PuzzleAspectRatio>(QUICK_PUZZLE_DEFAULT_ASPECT_RATIO);
@@ -43,6 +50,13 @@
 	});
 	const checking = $derived(selection.status === 'probing');
 	onDestroy(() => selection.dispose());
+
+	const acceptTypes = QUICK_PUZZLE_ALLOWED_MIMES.join(',');
+	const typeLabels = QUICK_PUZZLE_ALLOWED_MIMES.map(
+		(mime) => QUICK_PUZZLE_ALLOWED_MIME_LABELS[mime]
+	);
+	const typeList = `${typeLabels.slice(0, -1).join(', ')} or ${typeLabels[typeLabels.length - 1]}`;
+	const imageHelperText = `${typeList}, up to ${QUICK_PUZZLE_MAX_UPLOAD_BYTES / (1024 * 1024)} MB.`;
 
 	const defaultPiecesByAspect: Record<PuzzleAspectRatio, number> = {
 		'1:1': QUICK_PUZZLE_DEFAULT_PIECES,
@@ -66,6 +80,7 @@
 
 	async function handleFileSelect(next: File | null) {
 		if (busy) return;
+		onSelectionChange?.();
 		error = null;
 
 		if (!next) {
@@ -73,6 +88,7 @@
 			return;
 		}
 		try {
+			validateQuickPuzzleBrowser();
 			validateUploadFile(next);
 		} catch (e) {
 			selection.clear();
@@ -93,6 +109,7 @@
 
 	function handleClear() {
 		if (busy) return;
+		onSelectionChange?.();
 		error = null;
 		selection.clear();
 	}
@@ -159,9 +176,9 @@
 				id="quick-uploader-image"
 				inputTestId="quick-uploader-file"
 				label="Choose an image"
-				helperText="JPEG, PNG or WebP, up to 20 MB."
+				helperText={imageHelperText}
 				iconPath={ICONS.bolt}
-				accept="image/jpeg,image/png,image/webp"
+				accept={acceptTypes}
 				{aspectRatio}
 				fileName={selection.file?.name ?? null}
 				previewUrl={selection.previewUrl}

@@ -177,6 +177,7 @@ describe('PuzzleImagePicker', () => {
 
 		const input = fileInput();
 		input.focus();
+		input.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
 		setInputFiles(input, [file]);
 		dispatchChange(input);
 		expect(onSelect).toHaveBeenCalledTimes(1);
@@ -188,6 +189,26 @@ describe('PuzzleImagePicker', () => {
 
 		await view.rerender({ status: 'ready', fileName: file.name, previewUrl: THUMB_DATA_URL });
 		expect(document.activeElement).toBe(remove);
+	});
+
+	it('does not move focus to Remove after a pointer selection', async () => {
+		const onSelect = vi.fn();
+		const view = await render(PuzzleImagePicker, pickerProps({ onSelect }));
+		const file = stubFile();
+
+		const input = fileInput();
+		// A cancelled keyboard pick can leave the keyboard-transfer flag pending;
+		// the next mouse pick on the visible label must clear it.
+		input.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+		idleLabel().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		// Chrome still focuses the input for a mouse pick; focus must stay wherever
+		// the browser leaves it rather than jumping onto Remove.
+		input.focus();
+		setInputFiles(input, [file]);
+		dispatchChange(input);
+
+		await view.rerender({ status: 'probing', fileName: file.name });
+		expect(document.activeElement).not.toBe(removeButton());
 	});
 
 	it('restores focus to the idle chooser after the user removes the image', async () => {

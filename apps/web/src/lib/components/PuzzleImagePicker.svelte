@@ -58,6 +58,14 @@
 	let focusWasOnPickerControl = false;
 	let prevStatus: ImageSelectionStatus | null = null;
 
+	function handleKeydown(event: KeyboardEvent) {
+		keyboardSelection = event.key === ' ' || event.key === 'Enter';
+	}
+
+	function handlePointerDown() {
+		keyboardSelection = false;
+	}
+
 	function handleChange(event: Event) {
 		// Disabled pickers must not mutate the input or notify the owner.
 		if (disabled) return;
@@ -65,7 +73,6 @@
 		// Capture before resetting so reselecting the same file fires change again.
 		const file = input.files?.[0] ?? null;
 		input.value = '';
-		keyboardSelection = input.matches(':focus');
 		onSelect(file);
 	}
 
@@ -149,7 +156,7 @@
 		</div>
 	{/if}
 
-	<label for={id} hidden={status !== 'idle'} class={chooserClass}>
+	<label for={id} hidden={status !== 'idle'} class={chooserClass} onpointerdown={handlePointerDown}>
 		{#if iconPath}
 			<span class="drop-icon">
 				<svg viewBox="0 0 24 24" fill="currentColor" class="h-[34px] w-[34px]" aria-hidden="true">
@@ -171,6 +178,7 @@
 			hidden={status !== 'idle'}
 			aria-labelledby="{id}-title"
 			aria-describedby={helperText ? `${id}-helper` : undefined}
+			onkeydown={handleKeydown}
 			onchange={handleChange}
 			{disabled}
 		/>
@@ -295,6 +303,10 @@
 		background: rgba(10, 6, 32, 0.8);
 		color: var(--hot);
 		transition: opacity 0.15s ease;
+	}
+
+	.preview-remove[hidden] {
+		display: none;
 	}
 
 	.preview-remove:hover {

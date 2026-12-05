@@ -619,7 +619,10 @@ describe('Upload Page', () => {
 		const submit = page.getByRole('button', { name: /uploading/i });
 		await expect.element(submit).toBeDisabled();
 		await expect.element(submit).toHaveTextContent('UPLOADING...');
-		await expect.element(page.getByRole('button', { name: /remove image/i })).toBeDisabled();
+		const remove = document.querySelector('button[aria-label="Remove image"]') as HTMLButtonElement;
+		expect(remove.disabled).toBe(true);
+		expect(remove.hidden).toBe(true);
+		expect(getComputedStyle(remove).display).toBe('none');
 		await expect.element(page.getByPlaceholder('Enter puzzle name')).toBeDisabled();
 		await expect.element(page.getByLabelText(/aspect ratio/i)).toBeDisabled();
 		await expect.element(page.getByLabelText(/category/i)).toBeDisabled();

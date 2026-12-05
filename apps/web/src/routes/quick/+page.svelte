@@ -15,7 +15,7 @@
 	let puzzles: StoredQuickPuzzle[] = $state([]);
 	let busy = $state(false);
 	let progress: { done: number; total: number } | null = $state(null);
-	let toast: string | null = $state(null);
+	let toast: { message: string; error: boolean } | null = $state(null);
 
 	function refresh() {
 		puzzles = listQuick();
@@ -50,16 +50,22 @@
 			if (!result.persisted) {
 				// Session-only fallback: surface the toast briefly before navigating away,
 				// since the /quick page unmounts on goto.
-				toast = 'Storage full — this puzzle will only last for this session.';
+				toast = {
+					message: 'Storage full — this puzzle will only last for this session.',
+					error: false
+				};
 				await new Promise((r) => setTimeout(r, 1500));
 			}
 			await goto(resolve('/puzzle/[id]', { id: result.stored.id }));
 		} catch (err) {
 			console.error('Quick puzzle generation failed:', err);
-			toast =
-				err instanceof Error
-					? err.message
-					: "Couldn't generate puzzle. Try fewer pieces or a smaller image.";
+			toast = {
+				message:
+					err instanceof Error
+						? err.message
+						: "Couldn't generate puzzle. Try fewer pieces or a smaller image.",
+				error: true
+			};
 		} finally {
 			busy = false;
 			progress = null;
@@ -86,9 +92,20 @@
 	/>
 
 	<section class="min-w-0">
-		<QuickPuzzleUploader onSubmit={handleSubmit} {busy} {progress} />
+		<QuickPuzzleUploader
+			onSubmit={handleSubmit}
+			onSelectionChange={() => (toast = null)}
+			{busy}
+			{progress}
+		/>
 		{#if toast}
-			<p class="mt-3 text-sm text-(--accent)" role="status" data-testid="quick-toast">{toast}</p>
+			<p
+				class="mt-3 text-sm text-(--accent)"
+				role={toast.error ? 'alert' : 'status'}
+				data-testid="quick-toast"
+			>
+				{toast.message}
+			</p>
 		{/if}
 	</section>
 
