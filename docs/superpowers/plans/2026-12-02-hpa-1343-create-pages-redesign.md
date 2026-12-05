@@ -4,7 +4,7 @@
 **Design:** [Shared create pages](../specs/2026-12-02-hpa-1343-create-pages-redesign-design.md)
 **Baseline:** `34846992c27db039cbd3ac794eda7eea7911049f` (main).
 **Review:** [round 1](https://github.com/cwchanap/perseus/pull/196#pullrequestreview-6164294159), [round 2](https://github.com/cwchanap/perseus/pull/196#pullrequestreview-6165196327).
-All implementation and acceptance checkboxes are pending. Continue in PR #196, not a second implementation PR.
+This is the implementation checklist written before implementation; results are recorded in PR #196. Checkboxes are kept as the historical plan.
 
 ## 1. Extract and prove the existing upload lifecycle first
 

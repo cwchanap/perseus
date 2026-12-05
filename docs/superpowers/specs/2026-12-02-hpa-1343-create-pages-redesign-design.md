@@ -1,6 +1,6 @@
 # HPA-1343 — Shared Upload and Quick Puzzle page design
 
-**Status:** proposed; implementation and acceptance pending in the same draft PR.
+**Status:** Implementation included on this branch; acceptance evidence recorded in PR #196.
 **Linear:** [HPA-1343](https://linear.app/cwchanap/issue/HPA-1343/web-ui-redesign-upload-and-quick-puzzle-pages-with-a-shared-layout).
 **Baseline:** main at `34846992c27db039cbd3ac794eda7eea7911049f`, after HPA-1340, HPA-1341 and HPA-1342 (#195).
 **Review:** revised after [round 1](https://github.com/cwchanap/perseus/pull/196#pullrequestreview-6164294159) and [round 2](https://github.com/cwchanap/perseus/pull/196#pullrequestreview-6165196327).
