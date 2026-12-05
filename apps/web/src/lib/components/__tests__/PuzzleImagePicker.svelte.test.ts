@@ -4,8 +4,8 @@ import { page, userEvent } from 'vitest/browser';
 import type { PuzzleAspectRatio } from '@perseus/types';
 import type { ImageSelectionStatus } from '$lib/services/createImageSelection.svelte';
 import PuzzleImagePicker from '../PuzzleImagePicker.svelte';
-// The picker styles itself with Tailwind utilities only; import the app
-// stylesheet so computed-style assertions (sr-only, focus ring) are real.
+// The picker has scoped styles but also uses Tailwind utilities and app CSS
+// custom properties; import the app stylesheet so computed-style assertions are real.
 import '../../../routes/layout.css';
 
 const THUMB_DATA_URL = 'data:image/webp;base64,cHJldmlldw==';
@@ -19,6 +19,7 @@ interface PickerProps {
 	accept: string;
 	aspectRatio: PuzzleAspectRatio;
 	fileName: string | null;
+	showAspectInCaption?: boolean;
 	previewUrl: string | null;
 	status: ImageSelectionStatus;
 	disabled?: boolean;
@@ -168,6 +169,33 @@ describe('PuzzleImagePicker', () => {
 			label.focus();
 			expect(document.activeElement).not.toBe(label);
 		}
+	});
+
+	it('keeps the aspect ratio visible when a long filename truncates', async () => {
+		const fileName = `${'very-long-image-name-'.repeat(80)}.png`;
+		await render(
+			PuzzleImagePicker,
+			pickerProps({
+				status: 'ready',
+				fileName,
+				showAspectInCaption: true,
+				aspectRatio: '4:3',
+				previewUrl: THUMB_DATA_URL
+			})
+		);
+
+		const caption = document.querySelector('.preview-file') as HTMLParagraphElement;
+		const aspectSpan = caption.querySelector('span:last-child');
+		expect(aspectSpan?.textContent).toBe(' · 4:3');
+		const nameSpan = caption.querySelector('span:first-child') as HTMLSpanElement;
+		const aspect = aspectSpan as HTMLSpanElement;
+		expect(nameSpan.scrollWidth).toBeGreaterThan(nameSpan.clientWidth);
+
+		const captionRect = caption.getBoundingClientRect();
+		const aspectRect = aspect.getBoundingClientRect();
+		expect(aspectRect.width).toBeGreaterThan(0);
+		expect(aspectRect.left).toBeGreaterThanOrEqual(captionRect.left);
+		expect(aspectRect.right).toBeLessThanOrEqual(captionRect.right);
 	});
 
 	it('moves keyboard focus to Remove and keeps it across filled states', async () => {
