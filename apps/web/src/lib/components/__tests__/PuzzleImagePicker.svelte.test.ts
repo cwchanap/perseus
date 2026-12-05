@@ -273,7 +273,8 @@ describe('PuzzleImagePicker', () => {
 		await view.rerender({ status: 'ready', fileName: 'pic.png', previewUrl: THUMB_DATA_URL });
 		// hidden={disabled} keeps Remove mounted but out of the accessibility tree,
 		// so a role query cannot see it — locate it by its label attribute instead.
-		const remove = document.querySelector('button[aria-label="Remove image"]') as HTMLButtonElement;
+		const removeSelector = 'button[aria-label="Remove image"]';
+		const remove = document.querySelector(removeSelector) as HTMLButtonElement;
 		expect(remove.hasAttribute('disabled')).toBe(true);
 		remove.click();
 		// Native .click() is suppressed on disabled buttons; a synthetic event is not.
