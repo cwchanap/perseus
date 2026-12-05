@@ -159,6 +159,7 @@
 				id="quick-uploader-image"
 				inputTestId="quick-uploader-file"
 				label="Choose an image"
+				helperText="JPEG, PNG or WebP, up to 20 MB."
 				iconPath={ICONS.bolt}
 				accept="image/jpeg,image/png,image/webp"
 				{aspectRatio}
@@ -224,18 +225,18 @@
 			{/if}
 
 			{#if busy && progress}
-				<div class="space-y-1" data-testid="quick-uploader-progress">
+				<div class="progress" data-testid="quick-uploader-progress">
 					<div
-						class="h-1 w-full overflow-hidden rounded bg-(--bg-3)"
+						class="progress-bar"
 						role="progressbar"
 						aria-label="Generating pieces"
 						aria-valuemin="0"
 						aria-valuemax="100"
 						aria-valuenow={progressPct}
 					>
-						<div class="h-full bg-(--accent) transition-[width]" style={widthStyle}></div>
+						<span style={widthStyle}></span>
 					</div>
-					<p class="text-xs text-(--text-2)">
+					<p class="progress-label">
 						Generating piece {progress.done}/{progress.total}…
 					</p>
 				</div>
@@ -252,3 +253,32 @@
 		{/snippet}
 	</PuzzleCreateLayout>
 </form>
+
+<style>
+	/* Generation progress, per the create-pages mockup. */
+	.progress {
+		display: grid;
+		gap: 6px;
+	}
+
+	.progress-bar {
+		height: 10px;
+		overflow: hidden;
+		border-radius: 999px;
+		background: rgba(255, 255, 255, 0.08);
+	}
+
+	.progress-bar > span {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: linear-gradient(90deg, #00c2dc, #5affff);
+		box-shadow: 0 0 12px var(--accent);
+	}
+
+	.progress-label {
+		color: var(--text-1);
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+	}
+</style>

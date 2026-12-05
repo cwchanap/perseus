@@ -18,7 +18,7 @@ test.describe('Quick puzzle', () => {
 
 		// 1. Empty state on first visit
 		await expect(page.getByTestId('quick-list-empty')).toBeVisible();
-		await expect(page.getByTestId('quick-count-chip')).toHaveText('0/5');
+		await expect(page.getByTestId('quick-count-chip')).toHaveText('0 / 5');
 
 		// 2. Upload + submit
 		await page.getByTestId('quick-uploader-file').setInputFiles(FIXTURE);
@@ -56,7 +56,7 @@ test.describe('Quick puzzle', () => {
 
 		// 5. Back to /quick: list shows the puzzle, no mobile overflow
 		await page.goto('/quick');
-		await expect(page.getByTestId('quick-count-chip')).toHaveText('1/5');
+		await expect(page.getByTestId('quick-count-chip')).toHaveText('1 / 5');
 		const link = page.getByTestId(`quick-list-link-${id}`);
 		await expect(page.getByTestId(`quick-list-row-${id}`)).toBeVisible();
 		await expect(link).toBeVisible();
@@ -94,7 +94,7 @@ test.describe('Quick puzzle', () => {
 		await del.click();
 		await expect(page.getByTestId(`quick-list-row-${id}`)).toHaveCount(0);
 		await expect(page.getByTestId('quick-list-empty')).toBeVisible();
-		await expect(page.getByTestId('quick-count-chip')).toHaveText('0/5');
+		await expect(page.getByTestId('quick-count-chip')).toHaveText('0 / 5');
 
 		// 8. Navigating back to /puzzle/<id> shows error UI
 		await page.goto(`/puzzle/${id}`);

@@ -41,24 +41,8 @@
 	}: Props = $props();
 
 	// Display utilities would override the hidden attribute's display:none, so
-	// the chooser's layout classes only apply while it is visible.
-	const CHOOSER_CLASSES =
-		'flex cursor-pointer flex-col items-center gap-2 focus-within:[outline:2px_solid_var(--accent)] focus-within:[outline-offset:4px]';
-
-	// One filled layout holds the preview/filename content and the single Remove
-	// control, so the button keeps its DOM identity — and focus — across
-	// probing/ready/preview-failed transitions.
-	const FILLED_CLASSES = 'relative flex w-full max-w-[320px] flex-col items-center gap-3';
-	const CROP_CLASSES = 'w-full overflow-hidden';
-	const REMOVE_OVERLAY_CLASSES =
-		'absolute top-0 right-0 flex items-center justify-center bg-(--hot) p-1 transition-opacity duration-150 hover:opacity-80';
-	const REMOVE_CLASSES =
-		'flex items-center justify-center bg-(--hot) p-1 transition-opacity duration-150 hover:opacity-80';
-
-	const chooserClass = $derived(status === 'idle' ? CHOOSER_CLASSES : undefined);
-	const removeClass = $derived(
-		status === 'ready' && previewUrl ? REMOVE_OVERLAY_CLASSES : REMOVE_CLASSES
-	);
+	// the chooser's dropzone class only applies while it is visible.
+	const chooserClass = $derived(status === 'idle' ? 'dropzone' : undefined);
 
 	let inputEl: HTMLInputElement | null = $state(null);
 	let removeButton: HTMLButtonElement | null = $state(null);
@@ -121,76 +105,56 @@
 	});
 </script>
 
-<div
-	data-testid={testId}
-	class="dropzone p-6 {status === 'idle'
-		? 'border-2 border-dashed border-(--border-bright) transition-colors duration-150 hover:border-(--accent-dim)'
-		: 'filled flex min-h-[360px] flex-col items-center justify-center border-2 border-(--accent)'}"
->
+<div data-testid={testId}>
 	{#if status !== 'idle'}
-		<div class="picker-filled {FILLED_CLASSES}">
-			{#if status === 'ready' && previewUrl}
-				<div class={CROP_CLASSES} style={puzzleAspectRatioStyle(aspectRatio)}>
-					<img src={previewUrl} alt="Preview" class="h-full w-full object-cover" />
-				</div>
-			{/if}
-			<div class="w-full min-w-0 text-center">
-				<p
-					class="truncate font-(family-name:--font-mono) text-[0.72rem] tracking-[0.03em] text-(--text-1)"
-				>
-					{fileName}
-				</p>
-				{#if status === 'preview-failed'}
-					<p class="font-(family-name:--font-mono) text-[0.62rem] text-(--text-2)">
-						Preview unavailable — you can still continue
-					</p>
-				{:else if status === 'probing'}
-					<p class="font-(family-name:--font-mono) text-[0.62rem] text-(--text-2)">
-						Checking image…
-					</p>
-				{/if}
-			</div>
+		<div class="preview">
+			<!-- One control across probing/ready/preview-failed so it keeps focus; hidden
+				while disabled (upload in flight) — the reference shows no Remove then. -->
 			<button
 				type="button"
 				bind:this={removeButton}
 				onclick={handleClear}
-				class={removeClass}
+				class="preview-remove"
 				aria-label="Remove image"
 				{disabled}
+				hidden={disabled}
 			>
-				<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4 text-white">
+				<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4">
 					<path d={ICONS.close} />
 				</svg>
 			</button>
+			<div class="preview-body">
+				{#if status === 'ready' && previewUrl}
+					<img
+						src={previewUrl}
+						alt="Preview"
+						class="preview-img"
+						style={puzzleAspectRatioStyle(aspectRatio)}
+					/>
+				{/if}
+				<div class="w-full min-w-0 text-center">
+					<p class="preview-file truncate">{fileName}</p>
+					{#if status === 'preview-failed'}
+						<p class="preview-note">Preview unavailable — you can still continue</p>
+					{:else if status === 'probing'}
+						<p class="preview-note">Checking image…</p>
+					{/if}
+				</div>
+			</div>
 		</div>
 	{/if}
 
 	<label for={id} hidden={status !== 'idle'} class={chooserClass}>
 		{#if iconPath}
-			<span class="flex size-[72px] items-center justify-center border border-(--accent-dim)">
-				<svg
-					viewBox="0 0 24 24"
-					fill="currentColor"
-					class="h-8 w-8 text-(--accent)"
-					aria-hidden="true"
-				>
+			<span class="drop-icon">
+				<svg viewBox="0 0 24 24" fill="currentColor" class="h-[34px] w-[34px]" aria-hidden="true">
 					<path d={iconPath} />
 				</svg>
 			</span>
 		{/if}
-		<span
-			id="{id}-title"
-			class="font-(family-name:--font-display) text-[0.6rem] font-semibold tracking-[0.2em] text-(--accent)"
-		>
-			{label}
-		</span>
+		<span id="{id}-title" class="drop-title">{label}</span>
 		{#if helperText}
-			<span
-				id="{id}-helper"
-				class="font-(family-name:--font-mono) text-[0.62rem] tracking-[0.05em] text-(--text-2)"
-			>
-				{helperText}
-			</span>
+			<span id="{id}-helper" class="drop-copy">{helperText}</span>
 		{/if}
 		<input
 			{id}
@@ -209,25 +173,135 @@
 </div>
 
 <style>
-	/* Cyan glow surfacing the dropzone/preview panel, per the create-pages spec. */
+	/* Idle chooser tile, per the create-pages mockup: the whole surface is the
+	   label, so any click opens the file dialog. */
 	.dropzone {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		min-height: 360px;
+		padding: 24px;
+		border: 2px dashed var(--border-bright);
 		border-radius: 22px;
-		background-color: var(--bg-0);
-		background-image: radial-gradient(
-			circle at 50% 0%,
-			color-mix(in srgb, var(--accent) 18%, transparent),
-			transparent 70%
-		);
+		background:
+			radial-gradient(circle at 50% 40%, rgba(0, 240, 255, 0.08), transparent 60%),
+			rgba(10, 6, 32, 0.55);
+		text-align: center;
+		cursor: pointer;
+		transition:
+			border-color 0.15s ease,
+			box-shadow 0.15s ease;
+	}
+
+	.dropzone:hover {
+		border-color: var(--accent-dim);
+	}
+
+	.dropzone:focus-within {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 4px var(--accent-glow);
+		outline: 2px solid var(--accent);
+		outline-offset: 4px;
+	}
+
+	.drop-icon {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		border-radius: 22px;
+		background: linear-gradient(160deg, #5affff, #00c2dc);
+		box-shadow:
+			0 5px 0 #00707f,
+			0 10px 26px rgba(0, 240, 255, 0.35);
+		color: #03202a;
+	}
+
+	.drop-title {
+		margin-top: 8px;
+		font-family: var(--font-display);
+		font-size: 0.95rem;
+		font-weight: 900;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--text-0);
+	}
+
+	.drop-copy {
+		color: var(--text-2);
+		font-size: 1rem;
+	}
+
+	/* Filled preview panel holding the single Remove control, per the mockup. */
+	.preview {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 360px;
+		padding: 18px;
+		border: 1px solid var(--accent-dim);
+		border-radius: 22px;
+		background: rgba(10, 6, 32, 0.55);
+	}
+
+	.preview-body {
+		display: grid;
+		justify-items: center;
+		width: 100%;
+		min-width: 0;
+	}
+
+	.preview-img {
+		width: min(100%, 320px);
+		border-radius: 16px;
+		box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+		object-fit: cover;
+	}
+
+	.preview-file {
+		margin-top: 12px;
+		color: var(--text-1);
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+	}
+
+	.preview-note {
+		margin-top: 4px;
+		color: var(--text-2);
+		font-family: var(--font-mono);
+		font-size: 0.62rem;
+	}
+
+	.preview-remove {
+		position: absolute;
+		top: 14px;
+		right: 14px;
+		display: grid;
+		place-items: center;
+		width: 38px;
+		height: 38px;
+		border: 1px solid rgba(255, 46, 166, 0.45);
+		border-radius: 13px;
+		background: rgba(10, 6, 32, 0.8);
+		color: var(--hot);
+		transition: opacity 0.15s ease;
+	}
+
+	.preview-remove:hover {
+		opacity: 0.8;
 	}
 
 	/* Inclusive narrow breakpoint, matching PuzzleCreateLayout's 760px switch. */
 	@media (max-width: 760px) {
-		.dropzone.filled {
+		.dropzone,
+		.preview {
 			min-height: 220px;
 		}
 
-		.picker-filled {
-			max-width: 220px;
+		.preview-img {
+			width: min(100%, 220px);
 		}
 	}
 </style>

@@ -152,8 +152,8 @@
 	{:else if $playerAuth.status !== 'authenticated'}
 		<EmptyState
 			icon={ICONS.upload}
-			title="Sign in to upload puzzles"
-			message="Sign in to upload puzzles to the server."
+			title="Sign in to upload"
+			message="Uploaded puzzles are shared with every player in the arcade."
 			testId="upload-sign-in"
 		>
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
@@ -164,10 +164,13 @@
 		<form onsubmit={handleSubmit} class="grid gap-4 md:gap-[22px]">
 			{#if successMessage}
 				<div class="arcade-alert arcade-alert-success" role="status">
+					<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="h-4 w-4 shrink-0">
+						<path d={ICONS.check} />
+					</svg>
 					<span>{successMessage}</span>
 					<a
 						href={resolve('/profile')}
-						class="font-(family-name:--font-display) font-bold underline decoration-dotted underline-offset-4"
+						class="font-(family-name:--font-display) text-[0.7rem] font-bold tracking-[0.12em] whitespace-nowrap uppercase underline underline-offset-4"
 					>
 						View my puzzles
 					</a>
@@ -184,7 +187,7 @@
 						id="image-upload"
 						label="Choose an image"
 						iconPath={ICONS.upload}
-						helperText="Any image - resized automatically"
+						helperText="Any image works. It's cropped and resized for you."
 						accept="image/*"
 						{aspectRatio}
 						fileName={imageSelection.file?.name ?? null}
