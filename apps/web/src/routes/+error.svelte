@@ -67,7 +67,7 @@
 
 <main class="arcade-centered-page">
 	<section class="arcade-centered-card arcade-panel-hero error-card">
-		<div class="error-status font-(family-name:--font-display)">
+		<div class="error-status">
 			{page.status}
 		</div>
 		<h1 class="arcade-page-title error-title">
@@ -77,9 +77,7 @@
 				System error
 			{/if}
 		</h1>
-		<p
-			class="font-(family-name:--font-mono) text-[0.75rem] leading-[1.6] tracking-[0.05em] text-(--text-2)"
-		>
+		<p class="text-[1.05rem] font-medium text-(--text-2)">
 			{#if page.status === 404}
 				The mission you're looking for doesn't exist or has been removed.
 			{:else if page.error}
@@ -88,10 +86,12 @@
 				An unexpected error occurred. Please try again.
 			{/if}
 		</p>
-		<div class="mt-2 flex w-full flex-wrap justify-center gap-3">
-			<a class="arcade-btn" href={resolve('/')}>Return to arcade</a>
+		<div class="error-actions flex w-full flex-wrap justify-center">
+			<a class="arcade-btn error-action" href={resolve('/')}>Return to arcade</a>
 			{#if showGoBack}
-				<button class="arcade-btn-ghost" onclick={() => handleGoBack()}>Go back</button>
+				<button class="arcade-btn-ghost error-action" onclick={() => handleGoBack()}>
+					Go back
+				</button>
 			{/if}
 		</div>
 	</section>
@@ -107,6 +107,7 @@
 
 	.error-status {
 		color: var(--hot);
+		font-family: var(--font-display);
 		font-size: 5.5rem;
 		font-weight: 900;
 		letter-spacing: 0.08em;
@@ -118,5 +119,17 @@
 
 	.error-title {
 		font-size: 1.45rem;
+	}
+
+	.error-actions {
+		gap: 10px;
+		margin-top: 10px;
+	}
+
+	/* Space both actions for one desktop row, matching the mockup reference. */
+	.error-action {
+		padding: 0.7rem 1.4rem;
+		font-size: 0.75rem;
+		white-space: nowrap;
 	}
 </style>
