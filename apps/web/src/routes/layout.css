@@ -284,6 +284,50 @@ body {
 	pointer-events: none;
 }
 
+/* Shared grid mark used by the shell brand and the sign-in hero. */
+.arcade-brand-mark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 12px;
+	background: linear-gradient(160deg, #3affff, #00b4d8);
+	box-shadow:
+		0 3px 0 #00707f,
+		0 6px 16px rgba(0, 240, 255, 0.42);
+	color: #052028;
+}
+
+.arcade-brand-mark svg {
+	width: 20px;
+	height: 20px;
+}
+
+/* Centered route layout shared by sign-in and error, composing with the hero. */
+.arcade-centered-page {
+	display: grid;
+	place-items: center;
+	min-height: calc(100vh - 140px);
+	padding: 12px 16px 48px;
+}
+
+.arcade-centered-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	width: min(100%, 27rem);
+	padding: 36px 30px 28px;
+	text-align: center;
+}
+
+@media (max-width: 640px) {
+	.arcade-centered-card {
+		padding: 28px 20px 24px;
+	}
+}
+
 .arcade-kicker {
 	color: var(--accent);
 	font-family: var(--font-mono);
