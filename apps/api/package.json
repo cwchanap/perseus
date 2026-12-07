@@ -25,7 +25,7 @@
 		"hono": "^4.13.23"
 	},
 	"devDependencies": {
-		"@cloudflare/workers-types": "^5.20261127.1",
+		"@cloudflare/workers-types": "^5.20261202.1",
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
 		"@perseus/web": "workspace:*",
@@ -34,10 +34,10 @@
 		"eslint": "^10.15.0",
 		"eslint-config-prettier": "^10.1.9",
 		"globals": "^17.14.0",
-		"prettier": "^3.10.1",
+		"prettier": "^3.10.2",
 		"typescript": "^5.9.3",
 		"typescript-eslint": "^8.74.0",
 		"vitest": "^5.0.5",
-		"wrangler": "4.169.0"
+		"wrangler": "4.171.0"
 	}
 }
