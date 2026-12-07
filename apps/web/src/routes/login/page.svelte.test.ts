@@ -76,4 +76,58 @@ describe('Player Login Page', () => {
 
 		await expect.poll(() => page.getByRole('alert').query()).toBeNull();
 	});
+
+	it.each([
+		['google_error', 'Google sign in failed. Try again.'],
+		['session_expired', 'The sign in session expired. Start again.'],
+		['server_error', 'The sign in service is unavailable right now.']
+	] as const)('shows the %s sign in error', async (code, message) => {
+		setLoginUrl(`?error=${code}`);
+
+		render(LoginPage);
+
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByText(message)).toBeVisible();
+	});
+
+	it('shows the sign in subtitle', async () => {
+		render(LoginPage);
+
+		await expect
+			.element(page.getByText('Sign in to keep your progress and compete.'))
+			.toBeVisible();
+	});
+
+	it('lists the three player benefits', async () => {
+		render(LoginPage);
+
+		for (const benefit of ['Best times', 'Leaderboard', 'Uploads']) {
+			await expect.element(page.getByText(benefit)).toBeVisible();
+		}
+	});
+
+	it('links back to the arcade', async () => {
+		render(LoginPage);
+
+		await expect
+			.element(page.getByRole('link', { name: /back to arcade/i }))
+			.toHaveAttribute('href', '/');
+	});
+
+	it('clears the alert when the query changes to a normal sign in', async () => {
+		setLoginUrl('?error=not_allowed');
+
+		render(LoginPage);
+
+		await expect
+			.element(page.getByText('This Google account is not on the player access list.'))
+			.toBeVisible();
+
+		setLoginUrl();
+
+		await expect.poll(() => page.getByRole('alert').query()).toBeNull();
+		await expect
+			.element(page.getByRole('link', { name: /sign in with google/i }))
+			.toHaveAttribute('href', '/api/auth/google/start?returnTo=%2F');
+	});
 });
