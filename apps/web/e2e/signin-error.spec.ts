@@ -15,8 +15,8 @@ function collectErrors(page: Page): string[] {
 	page.on('console', (message) => {
 		if (message.type() !== 'error') return;
 		const url = message.location().url;
-		// The static preview answers the missing document with HTTP 404 while
-		// still serving the app shell; only that one diagnostic is expected.
+		// The static preview may answer the missing document with HTTP 404 while
+		// still serving the app shell; only that one request diagnostic is expected.
 		if (
 			message.text() ===
 				'Failed to load resource: the server responded with a status of 404 (Not Found)' &&

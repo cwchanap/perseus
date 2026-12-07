@@ -72,7 +72,10 @@
 
 		{#if errorMessage}
 			<div class="arcade-alert arcade-alert-error w-full text-left" role="alert">
-				{errorMessage}
+				<span>
+					<span class="alert-mark" aria-hidden="true">⚠</span>
+					{errorMessage}
+				</span>
 			</div>
 		{/if}
 
@@ -113,10 +116,16 @@
 		height: 0.8rem;
 	}
 
+	.alert-mark {
+		margin-right: 0.35em;
+	}
+
 	.login-back {
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		letter-spacing: 0.12em;
+		font-family: var(--font-display);
+		font-size: 0.66rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
 		color: var(--text-2);
 		transition: color 150ms ease;
 	}
