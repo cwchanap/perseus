@@ -3,6 +3,9 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { createRawSnippet } from 'svelte';
 import ArcadeShell from '../ArcadeShell.svelte';
+// Isolated component renders do not load the route's layout.css, so the shared
+// `.arcade-brand-mark` base sizes would be missing without this import.
+import '../../../routes/layout.css';
 
 const authenticatedProps = {
 	currentPath: '/',
@@ -235,6 +238,38 @@ describe('ArcadeShell', () => {
 			// Usable: clicking invokes openGallerySearch without throwing even when
 			// the gallery disclosure is absent in this isolated shell render.
 			await page.getByTestId('arcade-compact-search').click();
+		} finally {
+			await page.viewport(originalWidth, originalHeight);
+		}
+	});
+
+	it('keeps the shell brand mark sizes at desktop, compact and narrow widths', async () => {
+		const originalWidth = window.innerWidth;
+		const originalHeight = window.innerHeight;
+		const box = (selector: string) => {
+			const element = document.querySelector(selector);
+			expect(element).not.toBeNull();
+			return element!.getBoundingClientRect();
+		};
+		try {
+			await page.viewport(1440, 900);
+			render(ArcadeShell, authenticatedProps);
+			expect(box('.arcade-sidebar .brand-mark').width).toBe(36);
+			expect(box('.arcade-sidebar .brand-mark').height).toBe(36);
+			expect(box('.arcade-sidebar .brand-mark svg').width).toBe(20);
+			expect(box('.arcade-sidebar .brand-mark svg').height).toBe(20);
+
+			await page.viewport(1200, 900);
+			expect(box('.compact-header .brand-mark').width).toBe(40);
+			expect(box('.compact-header .brand-mark').height).toBe(40);
+			expect(box('.compact-header .brand-mark svg').width).toBe(22);
+			expect(box('.compact-header .brand-mark svg').height).toBe(22);
+
+			await page.viewport(390, 844);
+			expect(box('.compact-header .brand-mark').width).toBe(34);
+			expect(box('.compact-header .brand-mark').height).toBe(34);
+			expect(box('.compact-header .brand-mark svg').width).toBe(19);
+			expect(box('.compact-header .brand-mark svg').height).toBe(19);
 		} finally {
 			await page.viewport(originalWidth, originalHeight);
 		}
