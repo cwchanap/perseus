@@ -4,7 +4,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 
-	let showGoBack = false;
+	let showGoBack = $state(false);
 
 	function getSafeErrorMessage(error: unknown): string | null {
 		if (!error || typeof error !== 'object') return null;
@@ -65,30 +65,21 @@
 	<title>Error | Perseus</title>
 </svelte:head>
 
-<main
-	class="flex min-h-screen items-center justify-center bg-(--bg-0) [background-image:linear-gradient(rgba(0,240,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.025)_1px,transparent_1px)]
-[background-size:48px_48px]
-px-6"
->
-	<div class="flex w-full max-w-[26rem] flex-col items-center gap-4 text-center">
-		<div
-			class="text-[clamp(4rem,15vw,7rem)] leading-none font-(--font-display) font-black
-tracking-[0.1em] text-(--hot)
-[text-shadow:0_0_30px_var(--hot),0_0_60px_var(--hot-glow)]"
-		>
+<main class="arcade-centered-page">
+	<section class="arcade-centered-card arcade-panel-hero error-card">
+		<div class="error-status font-(family-name:--font-display)">
 			{page.status}
 		</div>
-		<div
-			class="h-px w-full bg-[linear-gradient(90deg,transparent,var(--hot),transparent)] opacity-40"
-		></div>
-		<h1 class="text-[1.1rem] font-(--font-display) font-bold tracking-[0.15em] text-(--text-0)">
+		<h1 class="arcade-page-title error-title">
 			{#if page.status === 404}
-				SECTOR NOT FOUND
+				Sector not found
 			{:else}
-				SYSTEM ERROR
+				System error
 			{/if}
 		</h1>
-		<p class="text-[0.75rem] leading-[1.6] font-(--font-mono) tracking-[0.05em] text-(--text-2)">
+		<p
+			class="font-(family-name:--font-mono) text-[0.75rem] leading-[1.6] tracking-[0.05em] text-(--text-2)"
+		>
 			{#if page.status === 404}
 				The mission you're looking for doesn't exist or has been removed.
 			{:else if page.error}
@@ -97,28 +88,35 @@ tracking-[0.1em] text-(--hot)
 				An unexpected error occurred. Please try again.
 			{/if}
 		</p>
-		<div class="mt-2 flex flex-wrap justify-center gap-3">
-			<a
-				href={resolve('/')}
-				class="border border-(--accent) px-7 py-2.5 text-[0.62rem] font-(--font-display)
-font-bold tracking-[0.2em] text-(--accent) uppercase transition-all duration-200
-hover:bg-(--accent-glow)
-hover:[box-shadow:0_0_25px_var(--accent-glow-strong)]
-hover:[text-shadow:0_0_10px_var(--accent)]"
-			>
-				RETURN TO ARCADE
-			</a>
+		<div class="mt-2 flex w-full flex-wrap justify-center gap-3">
+			<a class="arcade-btn" href={resolve('/')}>Return to arcade</a>
 			{#if showGoBack}
-				<button
-					onclick={() => handleGoBack()}
-					class="border border-(--border) px-7 py-2.5 text-[0.62rem]
-font-(--font-display) font-bold tracking-[0.2em] text-(--text-1) uppercase
-transition-all duration-200 hover:border-(--border-bright)
-hover:text-(--text-0)"
-				>
-					GO BACK
-				</button>
+				<button class="arcade-btn-ghost" onclick={() => handleGoBack()}>Go back</button>
 			{/if}
 		</div>
-	</div>
+	</section>
 </main>
+
+<style>
+	.error-card {
+		border-color: var(--hot-dim);
+		box-shadow:
+			0 14px 34px rgba(0, 0, 0, 0.5),
+			0 0 0 1px var(--hot-glow);
+	}
+
+	.error-status {
+		color: var(--hot);
+		font-size: 5.5rem;
+		font-weight: 900;
+		letter-spacing: 0.08em;
+		line-height: 1;
+		text-shadow:
+			0 0 30px var(--hot),
+			0 0 60px var(--hot-glow);
+	}
+
+	.error-title {
+		font-size: 1.45rem;
+	}
+</style>
