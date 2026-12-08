@@ -108,7 +108,7 @@
 	.error-status {
 		color: var(--hot);
 		font-family: var(--font-display);
-		font-size: 5.5rem;
+		font-size: clamp(3.5rem, 20vw, 5.5rem);
 		font-weight: 900;
 		letter-spacing: 0.08em;
 		line-height: 1;
