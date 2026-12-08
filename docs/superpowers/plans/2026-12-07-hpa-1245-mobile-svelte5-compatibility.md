@@ -1,6 +1,6 @@
 # HPA-1245 — Record the Svelte 5 NO-GO and protect mobile
 
-**Status:** Upstream eligibility desk check complete; dependency guardrail committed in this draft, verification/merge pending.
+**Status:** Upstream eligibility desk check complete; dependency guardrail committed in this draft, diff and Linear linkage verified; applicable checks/merge pending.
 **Design:** [Compatibility decision and evidence](../specs/2026-12-07-hpa-1245-mobile-svelte5-compatibility-design.md)
 **Linear:** [HPA-1245](https://linear.app/cwchanap/issue/HPA-1245)
 **Review:** [#6234824634](https://github.com/cwchanap/perseus/pull/200#pullrequestreview-6234824634), [#6235274526](https://github.com/cwchanap/perseus/pull/200#pullrequestreview-6235274526)
@@ -15,13 +15,13 @@
 ## Task 2 — Close the automated-upgrade gap
 
 - [x] In `.github/dependabot.yml`, add the renderer to the existing Svelte major ignore block, using only `version-update:semver-major`. Correct the stale cross-web/mobile lockstep comment; web is independent and the native pair must be upgraded together.
-- [ ] Acceptance: inspect the final PR diff and the YAML mapping; the existing Svelte ignore and new renderer ignore both specify major updates only, the npm latest stable-5.x trigger is documented, and unrelated groups/ignores remain unchanged. Confirm no mobile/root manifest, lockfile, source, or native configuration changes. Check formatting/parse when a YAML validator is available; do not claim it has run otherwise. This is a configuration-only preventive change, so native E2E and screenshot comparison are not applicable to this PR.
+- [x] Diff acceptance: inspected the PR changed-file list and exact YAML patch; the existing Svelte ignore and new renderer ignore both specify major updates only, the npm latest stable-5.x trigger is documented, and unrelated groups/ignores remain unchanged. Confirm no mobile/root manifest, lockfile, source, or native configuration changes. No YAML parser or formatting command was run in this review environment. This is a configuration-only preventive change, so native E2E and screenshot comparison are not applicable to this PR.
 - [ ] Confirm standard applicable repository checks before merge. Root or mobile pure-helper CI does not exercise NativeScript compilation, so do not report green CI as native Svelte 5 compatibility. Do not add expensive native CI just for this guardrail.
 
 ## Task 3 — Finalize the validation task
 
-- [ ] Update HPA-1245 with the dated NO-GO, PR and exact revisit trigger: stable `@nativescript-community/svelte-native` 5.x on npm `latest`. Until the current PR merges, keep the ticket open; close the completed validation task upon merge, not the future upgrade.
-- [ ] Preserve the existing Svelte 4 pins, renderer 1.x and both Dependabot major holds. Keep HPA-26 unchanged.
+- [x] Updated HPA-1245 with the dated NO-GO, PR and exact revisit trigger: stable `@nativescript-community/svelte-native` 5.x on npm `latest`. Until the current PR merges, keep the ticket open; close the completed validation task upon merge, not the future upgrade.
+- [x] Preserved the existing Svelte 4 pins, renderer 1.x and both Dependabot major holds. HPA-26 unchanged.
 - [ ] A stable release triggers a fresh compatibility assessment and a separately scoped upgrade ticket/one PR only if actionable. The concise future migration inventory and MCP acceptance contract live in the spec, not an executable plan against an unreleased RC. Verify live registry tags then, establish a working baseline and actual native tool access, clean iOS and Android builds, four-checkpoint MCP native smoke and screenshot comparison. No existing native deterministic fixture or MCP tooling is assumed to exist. Missing environment or broken baseline is UNVERIFIED; do not waive native gates.
 
 No application change, new assets or backend work. This PR ends at the NO-GO decision and guardrail, not at a hypothetical future dependency migration.
