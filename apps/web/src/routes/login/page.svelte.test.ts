@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import LoginPage from './+page.svelte';
+import '../layout.css';
 import { getGoogleLoginUrl } from '$lib/services/api';
 
 import { mockPage } from '$lib/testing/app-state-mock.svelte';
@@ -121,6 +122,13 @@ describe('Player Login Page', () => {
 		await expect
 			.element(page.getByRole('link', { name: /back to arcade/i }))
 			.toHaveAttribute('href', '/');
+	});
+
+	it('gives the back link a touch-friendly target height', async () => {
+		render(LoginPage);
+
+		const backLink = await page.getByRole('link', { name: /back to arcade/i }).element();
+		expect(backLink.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
 	});
 
 	it('clears the alert when the query changes to a normal sign in', async () => {

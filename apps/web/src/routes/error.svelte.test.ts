@@ -225,7 +225,9 @@ describe('+error.svelte', () => {
 		const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
 		try {
 			render(ErrorPage);
-			await page.getByRole('button', { name: /GO BACK/i }).click();
+			const goBack = page.getByRole('button', { name: /GO BACK/i });
+			await expect.element(goBack).toHaveAttribute('type', 'button');
+			await goBack.click();
 			expect(backSpy).toHaveBeenCalledOnce();
 			expect(goto).not.toHaveBeenCalled();
 		} finally {
