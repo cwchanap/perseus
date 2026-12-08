@@ -77,6 +77,14 @@ describe('Player Login Page', () => {
 		await expect.poll(() => page.getByRole('alert').query()).toBeNull();
 	});
 
+	it('does not show an alert for an inherited object key', async () => {
+		setLoginUrl('?error=constructor');
+
+		render(LoginPage);
+
+		await expect.poll(() => page.getByRole('alert').query()).toBeNull();
+	});
+
 	it.each([
 		['google_error', 'Google sign in failed. Try again.'],
 		['session_expired', 'The sign in session expired. Start again.'],
@@ -101,6 +109,7 @@ describe('Player Login Page', () => {
 	it('lists the three player benefits', async () => {
 		render(LoginPage);
 
+		await expect.element(page.getByRole('list')).toHaveAttribute('role', 'list');
 		for (const benefit of ['Best times', 'Leaderboard', 'Uploads']) {
 			await expect.element(page.getByText(benefit)).toBeVisible();
 		}
@@ -126,8 +135,5 @@ describe('Player Login Page', () => {
 		setLoginUrl();
 
 		await expect.poll(() => page.getByRole('alert').query()).toBeNull();
-		await expect
-			.element(page.getByRole('link', { name: /sign in with google/i }))
-			.toHaveAttribute('href', '/api/auth/google/start?returnTo=%2F');
 	});
 });

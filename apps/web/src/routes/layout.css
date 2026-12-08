@@ -312,6 +312,10 @@ body {
 	padding: 12px 16px 48px;
 }
 
+.arcade-shell-bypass .arcade-centered-page {
+	min-height: 100vh;
+}
+
 .arcade-centered-card {
 	display: flex;
 	flex-direction: column;

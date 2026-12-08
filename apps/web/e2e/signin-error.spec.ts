@@ -16,11 +16,11 @@ function collectErrors(page: Page): string[] {
 		if (message.type() !== 'error') return;
 		const url = message.location().url;
 		// The static preview may answer the missing document with HTTP 404 while
-		// still serving the app shell; only that one request diagnostic is expected.
+		// still serving the app shell; only those request diagnostics are expected.
 		if (
 			message.text() ===
 				'Failed to load resource: the server responded with a status of 404 (Not Found)' &&
-			url.endsWith('/nonexistent-hpa-1344')
+			(url.endsWith('/nonexistent-hpa-1344') || url.endsWith('/puzzle/abc/missing'))
 		) {
 			return;
 		}
@@ -41,16 +41,47 @@ test.describe('sign-in and missing-route recovery @smoke', () => {
 		const errors = collectErrors(page);
 		await mockAnonymousApp(page);
 
+		const sessionResponse = page.waitForResponse('**/api/auth/session');
 		await page.goto('/nonexistent-hpa-1344');
+		// The shell session refresh starts from onMount, so its response proves
+		// hydration reached the error page before the negative Go back assertion.
+		await sessionResponse;
 
 		await expect(page.getByText('404', { exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Sector not found' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Go back' })).toHaveCount(0);
 
+		await page.setViewportSize({ width: 280, height: 640 });
+		await page.evaluate(() => document.fonts.ready);
+		const statusFitsCard = await page.locator('.error-status').evaluate((element) => {
+			const card = element.closest('.arcade-centered-card');
+			if (!card) return false;
+			const cardStyle = getComputedStyle(card);
+			const contentWidth =
+				card.clientWidth - parseFloat(cardStyle.paddingLeft) - parseFloat(cardStyle.paddingRight);
+			return element.getBoundingClientRect().width <= contentWidth;
+		});
+		expect(statusFitsCard).toBe(true);
+
 		await page.getByRole('link', { name: 'Return to arcade' }).click();
 
 		await expect(page).toHaveURL('/');
 		await expect(page.getByTestId('empty-state')).toBeVisible();
+		expect(errors).toEqual([]);
+	});
+
+	test('centers missing-route recovery when shell chrome is bypassed', async ({ page }) => {
+		const errors = collectErrors(page);
+		await mockAnonymousApp(page);
+
+		await page.goto('/puzzle/abc/missing');
+
+		await expect(page.getByRole('heading', { name: 'Sector not found' })).toBeVisible();
+		const centerDelta = await page.locator('.arcade-centered-card').evaluate((element) => {
+			const rect = element.getBoundingClientRect();
+			return Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2);
+		});
+		expect(centerDelta).toBeLessThan(32);
 		expect(errors).toEqual([]);
 	});
 

@@ -13,7 +13,10 @@
 	};
 
 	const googleLoginUrl = getGoogleLoginUrl('/');
-	const errorMessage = $derived(errorMessages[page.url.searchParams.get('error') ?? ''] ?? null);
+	const errorMessage = $derived.by(() => {
+		const code = page.url.searchParams.get('error') ?? '';
+		return Object.hasOwn(errorMessages, code) ? errorMessages[code] : null;
+	});
 </script>
 
 <svelte:head>
@@ -34,7 +37,7 @@
 			Sign in to keep your progress and compete.
 		</p>
 
-		<ul class="flex flex-wrap justify-center gap-2">
+		<ul class="flex flex-wrap justify-center gap-2" role="list">
 			<li class="arcade-chip benefit-chip">
 				<svg
 					class="benefit-icon text-(--gold)"
