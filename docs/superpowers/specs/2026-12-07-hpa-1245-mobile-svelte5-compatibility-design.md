@@ -1,43 +1,56 @@
-# HPA-1245 — NativeScript Svelte 5 compatibility design
+# HPA-1245 — NativeScript Svelte 5 compatibility decision
 
-**Status:** Proposed; compatibility investigation, not approval to upgrade.
-**Date:** 2026-12-07
-**Linear:** [HPA-1245](https://linear.app/cwchanap/issue/HPA-1245/maintenance-perseus-mobile-validate-svelte-4-to-5-compatibility)
-**Implementation:** [Plan](../plans/2026-12-07-hpa-1245-mobile-svelte5-compatibility.md)
+**Status:** NO-GO for a production upgrade as of 2026-12-07 (stable-release policy). This is not evidence that the RC cannot run.
+**Linear:** [HPA-1245](https://linear.app/cwchanap/issue/HPA-1245)
+**Plan:** [Decision and guardrail implementation](../plans/2026-12-07-hpa-1245-mobile-svelte5-compatibility.md)
 
-## Goal and current evidence
+## Current stack and upstream evidence
 
-Determine whether the existing NativeScript app can move to Svelte 5 with a supported, reproducible toolchain and without losing native gameplay behavior. If not, retain the current Svelte 4 stack and document the precise blocker and revisit trigger. This is a validation task with a conditional upgrade, not a mandate to ship a new major.
+Mobile is a standalone Bun project with its own manifest and lockfile. Its Svelte dev dependency and override both pin 4.2.20; the lock resolves Svelte Native 1.0.32 (peers Svelte 4.2.20 and NativeScript core 8.9.9), canvas 3.0.10, webpack 5.0.41, svelte-loader 3.2.4 and svelte-preprocess 6.0.5. The existing mobile core range is ^9.1.4 with a ^9.0.0 override. Web uses ^5.59.2 independently.
 
-- Mobile is a separate Bun install: root `package.json` deliberately excludes `apps/mobile` from workspaces. The mobile manifest and `apps/mobile/bun.lock` pin Svelte 4.2.20 both as a dev dependency and override. Web independently uses Svelte ^5.59.2.
-- The mobile lock resolves `@nativescript-community/svelte-native@1.0.32`, whose declared peers are **Svelte 4.2.20 and NativeScript core 8.9.9**. The existing mobile core override is ^9.0.0; do not introduce additional peer overrides to make a candidate appear compatible. The lock also contains canvas 3.0.10, webpack 5.0.41, svelte-loader 3.2.4 and svelte-preprocess 6.0.5.
-- `apps/mobile/svelte.config.js` uses `namespace: 'foreign'`, TypeScript preprocessing and platform substitutions; the native-specific preprocessor is imported but intentionally disabled. `webpack.config.js` aliases the canvas adapter's old `svelte-native` import to the community package and sets resolution conditions. `app/app.ts` registers `@nativescript/canvas/svelte` before launching with `svelteNativeNoFrame`. A compiler that accepts ordinary web Svelte components is not proof that those seams work.
-- [PR #170](https://github.com/cwchanap/perseus/pull/170) changed the mobile Svelte dev dependency to 5.57.3 without changing its Svelte 4 override; it was closed unmerged. Linear records failing unit tests; do not infer the specific root cause from that alone. HPA-915 established the repository-wide Dependabot hold for Svelte majors.
-- [HPA-26](https://linear.app/cwchanap/issue/HPA-26) records native canvas `getContext` failure, stale reactive native widgets, clipped setup and untracked build symlinks on iOS 26.5, including a Svelte 4 control build. Re-establish the baseline on current main before attributing these to a candidate; an upgrade is not a substitute for solving HPA-26.
-- Upstream desk check (2026-12-07): [Svelte FAQ](https://svelte.dev/docs/svelte/faq) describes Svelte Native as not currently supported by Svelte 5; [custom renderers](https://svelte.dev/docs/svelte/custom-renderers) are experimental. [NativeScript community renderer npm versions](https://www.npmjs.com/package/@nativescript-community/svelte-native?activeTab=versions) show stable 1.0.32 and 5.0.0-alpha.0 under the alpha tag. [Upstream NativeScript PR list](https://github.com/NativeScript/NativeScript/pulls) lists webpack and Vite Svelte 5 support work; neither a PR title nor an alpha tag establishes released, end-to-end support. Recheck registry metadata and release status at implementation time; no supported stable stack was established in this planning pass.
+[PR #170](https://github.com/cwchanap/perseus/pull/170) bumped only the mobile Svelte dev dependency and lockfile, leaving the Svelte 4 override intact; it closed unmerged. The review reports that its unit job failed in API tests before reaching mobile. Neither that failure nor green web CI proves native compatibility; no further forensic work is required.
 
-## Design decision
+The [upstream tagged changelog](https://github.com/nativescript-community/svelte-native/blob/v5.0.0-rc.1/CHANGELOG.md) confirms RC.0 on November 24 and RC.1 on November 26, 2026; upstream main still identifies itself as RC.1 when inspected. The [RC.1 manifest](https://github.com/nativescript-community/svelte-native/blob/v5.0.0-rc.1/package.json) declares Svelte ^5.59.0 and NativeScript core ^8.0.0 || ^9.0.0, fitting our intended compiler and current core ranges. [4.0.0](https://github.com/nativescript-community/svelte-native/blob/v4.0.0/package.json) is the renamed Svelte 4 line; our ~1.0.30 range will not take that major.
 
-Use a single-PR, fail-fast compatibility check with three possible dispositions:
+Registry dist-tags reported in [review #6234824634](https://github.com/cwchanap/perseus/pull/200#pullrequestreview-6234824634) from `npm view @nativescript-community/svelte-native dist-tags`:
 
-| Outcome | Required result |
+| Tag | Version |
 | --- | --- |
-| GO | A released, supported renderer/compiler/loader/core/canvas combination, successful fresh install and native builds, and passing real native smoke and screenshot checks. Change only necessary mobile packages/config and mechanical component adaptations. |
-| NO-GO | Concrete upstream peer/API/release blocker or reproducible build/runtime failure; record evidence and exact reconsideration trigger. Remove all experimental dependency/config changes, retain Svelte 4 pins and Dependabot hold. Do not call this a successful upgrade. |
-| UNVERIFIED | Missing device/SDK/MCP access or a pre-existing baseline failure prevents a meaningful verdict. Retain pins, record missing evidence and keep validation open/blocked. Missing infrastructure is not evidence of incompatibility. |
+| latest | 1.0.32 |
+| next | 5.0.0-rc.0 |
+| rc | 5.0.0-rc.1 |
+| svelte4 | 4.0.0 |
 
-A stable supported candidate is required for GO; experimental renderer packages may be inspected or tried in a disposable local checkout if they answer a specific question, never merged or adopted as a production dependency in this task. Stop at an authoritative no-go (e.g. no stable compatible renderer); do not require device runs merely to reconfirm an explicit upstream blocker. If an eligible candidate exists, establish a working current-main baseline on the same devices first. A pre-existing HPA-26 defect that prevents smoke completion blocks upgrade acceptance until independently resolved; no broad native repair is hidden here.
+Evidence distinction: the RC and 4.0.0 source tags, RC peers, dates, migration instructions and upstream main version were independently checked. The live npm registry endpoint was not accessible in this review pass; the dist-tag table is reviewer-provided registry evidence, not an independently repeated npm command. The older cached npm page showing only an alpha is superseded by the tagged source and review evidence. No stable 5.x release was established.
 
-### Change boundaries
+## Decision and revisit trigger
 
-- Keep the existing mobile entry point, native widgets, canvas adapter, `App.svelte` composition, `Gameplay.svelte`, `PuzzleCanvas.svelte`, `PuzzleTray.svelte`, and `MissionSetupSheet.svelte` behavior. Retain Svelte legacy syntax where supported; only adapt API incompatibilities shown by the selected renderer.
-- Keep mobile compiler and runtime resolution coherent (one effective mobile runtime identity, including canvas registration and renderer; compiler uses matching release). Prove this with actual resolution/bundle evidence, not merely matching version text. Keep the web compiler isolated; avoid global aliases, root-wide Svelte overrides or handwritten node_modules links.
-- Preserve platform constants, TypeScript preprocessing, API base validation, and shared file dependencies. Use the upstream-supported bootstrap and webpack conditions only when required and documented. Do not switch bundlers or write a custom renderer/adapter fork.
-- No API, shared game-core, session codec, UI redesign, art/SFX, backend, deployment or workspace restructuring. No migration to runes for its own sake. Do not fix HPA-26 opportunistically, nor remove the general Svelte major Dependabot hold just because this one major is validated.
-- If a candidate requires a new renderer architecture, unsupported patches or broad app rewrite, record a no-go and scope a separate decision only if later warranted.
+Retain Svelte 4 and renderer 1.x in mobile. No native dependency, lockfile or application changes. The production policy requires a stable renderer; an RC offers no user-visible benefit worth adopting now. **Revisit when `@nativescript-community/svelte-native` publishes a stable 5.x version on npm `latest`.** At that point recheck actual release metadata, peers and native compatibility; do not wait for unrelated new webpack, loader or canvas releases merely because they were named in the old plan.
 
-## Acceptance contract
+- **NO-GO:** the stable-release policy is not met, or a supported candidate fails an actual technical gate. Record the reason and retain pins.
+- **UNVERIFIED:** an otherwise eligible candidate cannot be validated due to missing SDK, device, tooling or broken baseline; do not mislabel as incompatible.
+- **GO:** a stable candidate passes clean native builds and MCP native smoke on both platforms. No such claim is made here.
 
-The [implementation plan](../plans/2026-12-07-hpa-1245-mobile-svelte5-compatibility.md) defines the executable gates. GO requires both iOS and Android because this is a native compiler/runtime dependency change and the ticket explicitly requires both. Run native E2E via MCP-connected device/simulator tooling against an existing deterministic downloaded puzzle; verify displayed state and native canvas pixels, not merely events or save-file mutation. No Linear mockup is attached; capture and compare actual baseline and candidate screenshots at matched sizes and states. No human acceptance gate, production account, or new assets required.
+Close the validation task once this decision and guardrail merge. A later stable-release upgrade is a distinct task with its own single PR, not an indefinitely open second implementation phase of HPA-1245. Do not automatically lift the Dependabot hold when the trigger fires.
 
-NO-GO can complete the compatibility investigation with dated upstream evidence or a reproducible technical failure, unchanged production pins and documented revisit condition; UNVERIFIED cannot be reported as either a proven incompatibility or a completed upgrade. Update Linear with the verdict/evidence. Keep HPA-26 independent, and do not mark it Done based on a package change.
+## Immediate change: prevent unsafe automated major updates
+
+The existing Svelte-major ignore does not cover the renderer. A renderer-only 4.x/5.x major can enter CI against the Svelte 4 override. The mobile unit job installs with Bun and runs pure-helper Vitest tests, not the NativeScript webpack compiler or native launch; a successful CI run would not establish compatibility. Add a semver-major ignore for `@nativescript-community/svelte-native` alongside `svelte` in `.github/dependabot.yml` and document the stable-release trigger and web independence. Preserve minor/patch behavior and the other ignore rules. No extra native CI infrastructure is needed for this guardrail.
+
+## Future migration inventory (RC.1 reference, not a committed upgrade plan)
+
+The [RC.1 migration README](https://github.com/nativescript-community/svelte-native/blob/v5.0.0-rc.1/Readme.md) and [demo webpack configuration](https://github.com/nativescript-community/svelte-native/blob/v5.0.0-rc.1/demo/webpack.config.js) suggest a small, configuration-led migration. Revalidate against the eventual stable release, not against a frozen RC design.
+
+| Surface | Likely change when eligible |
+| --- | --- |
+| `apps/mobile/package.json` and mobile `bun.lock` | Coordinate renderer 5.x and Svelte ^5.59.0 or the stable release's required range. Replace/remove the old Svelte 4 override only after confirming actual resolution. Remove the legacy preprocessor dependency (its Svelte peer excludes 5); keep web and root lock untouched. Existing svelte-loader and svelte-preprocess advertise Svelte 5 peers; that is not a build guarantee. |
+| `apps/mobile/svelte.config.js` | Remove the eagerly required legacy preprocessor (even though its invocation is disabled); use `css: 'external'` and `experimental.customRenderer: '@nativescript-community/svelte-native/dom/renderer'` instead of `namespace: 'foreign'`, and append `svelteNativePreprocess()` from the new renderer after TypeScript preprocessing. Preserve platform substitutions and verbatimModuleSyntax. |
+| `apps/mobile/webpack.config.js` | If webpack is not already Svelte-5-aware, remove its inherited `svelte$` alias, add the `svelte-custom-renderer` resolution condition and the upstream esm-env browser condition rule. Preserve the API-base guard, DefinePlugin, tslib and old-name canvas alias; validate actual bundle/runtime identity. |
+| `apps/mobile/types/` | Inspect `shims.svelte.d.ts` (SvelteComponent class shim) and `references.d.ts` (hard-coded Svelte and stale root NativeScript type paths); update/remove only as required by the stable renderer/compiler and verify type resolution. |
+| `apps/mobile/app/app.ts` and components | Existing entry point registers the canvas adapter through the old-name alias and calls `svelteNativeNoFrame`; RC.1 still exports [registerNativeViewElement](https://github.com/nativescript-community/svelte-native/blob/v5.0.0-rc.1/src/dom/index.ts) and [svelteNativeNoFrame](https://github.com/nativescript-community/svelte-native/blob/v5.0.0-rc.1/src/index.ts). No entry-point change is expected, but native execution must verify actual registration/alias resolution with our installed canvas version. The reviews' static component audit reports no unsupported directives requiring a broad rewrite. RC.1 supports legacy syntax and preprocesses native events/bindings; do not migrate to runes or budget broad component changes without a demonstrated incompatibility. |
+
+[HPA-26](https://linear.app/cwchanap/issue/HPA-26) remains independent: historical iOS canvas getContext, reactivity, setup layout and fresh-install symlink failures are not resolved by matching peer ranges. Do not compare two broken native builds as success. No renderer fork, bundler switch, backend, shared game-core, codec, art/SFX or UI redesign.
+
+## Future acceptance contract (only when an upgrade task is actionable)
+
+Clean frozen installs, actual `ns build ios` and `ns build android`, one coherent mobile compiler/runtime identity (including canvas registration), and a four-checkpoint native smoke on one device per platform: library and setup (visible option reactivity), actual canvas piece placement with visible progress, suspend/relaunch with restored progress and pause/filter reactivity, completion. Run through MCP-connected native automation (e.g. terminal MCP driving installed simulator tools); use an existing downloadable puzzle with a known small difficulty, not a nonexistent native deterministic fixture. Capture matching control/candidate screenshots at these checkpoints since there is no mockup. Verify tooling and the working Svelte 4 baseline first; HPA-26 gates iOS if it still prevents acceptance. No human gate. Pure-helper tests and root CI remain ordinary regression checks, not native compatibility evidence. A missing native environment is UNVERIFIED, not success. Write the executable upgrade plan when stable release and environment are known.
