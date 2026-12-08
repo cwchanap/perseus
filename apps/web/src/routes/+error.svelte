@@ -89,7 +89,7 @@
 		<div class="error-actions flex w-full flex-wrap justify-center">
 			<a class="arcade-btn error-action" href={resolve('/')}>Return to arcade</a>
 			{#if showGoBack}
-				<button class="arcade-btn-ghost error-action" onclick={() => handleGoBack()}>
+				<button type="button" class="arcade-btn-ghost error-action" onclick={() => handleGoBack()}>
 					Go back
 				</button>
 			{/if}

@@ -77,6 +77,7 @@ test.describe('sign-in and missing-route recovery @smoke', () => {
 		await page.goto('/puzzle/abc/missing');
 
 		await expect(page.getByRole('heading', { name: 'Sector not found' })).toBeVisible();
+		await expect(page.getByTestId('arcade-shell')).toHaveCount(0);
 		const centerDelta = await page.locator('.arcade-centered-card').evaluate((element) => {
 			const rect = element.getBoundingClientRect();
 			return Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2);

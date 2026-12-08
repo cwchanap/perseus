@@ -124,6 +124,7 @@
 	}
 
 	.login-back {
+		padding: 6px 8px;
 		font-family: var(--font-display);
 		font-size: 0.66rem;
 		font-weight: 700;
