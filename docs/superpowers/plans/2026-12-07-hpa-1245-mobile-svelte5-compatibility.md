@@ -1,6 +1,6 @@
 # HPA-1245 — Record the Svelte 5 NO-GO and protect mobile
 
-**Status:** Upstream eligibility desk check complete; dependency guardrail committed in this draft, diff and Linear linkage verified; applicable checks/merge pending.
+**Status:** Upstream eligibility desk check complete; dependency guardrail committed in this draft, diff and Linear linkage verified; applicable checks confirmed 2026-12-09 (lint/check/build/test:unit green), merge pending.
 **Design:** [Compatibility decision and evidence](../specs/2026-12-07-hpa-1245-mobile-svelte5-compatibility-design.md)
 **Linear:** [HPA-1245](https://linear.app/cwchanap/issue/HPA-1245)
 **Review:** [#6234824634](https://github.com/cwchanap/perseus/pull/200#pullrequestreview-6234824634), [#6235274526](https://github.com/cwchanap/perseus/pull/200#pullrequestreview-6235274526)
@@ -16,7 +16,7 @@
 
 - [x] In `.github/dependabot.yml`, add the renderer to the existing Svelte major ignore block, using only `version-update:semver-major`. Correct the stale cross-web/mobile lockstep comment; web is independent and the native pair must be upgraded together.
 - [x] Diff acceptance: inspected the PR changed-file list and exact YAML patch; the existing Svelte ignore and new renderer ignore both specify major updates only, the npm latest stable-5.x trigger is documented, and unrelated groups/ignores remain unchanged. Confirm no mobile/root manifest, lockfile, source, or native configuration changes. No YAML parser or formatting command was run in this review environment. This is a configuration-only preventive change, so native E2E and screenshot comparison are not applicable to this PR.
-- [ ] Confirm standard applicable repository checks before merge. Root or mobile pure-helper CI does not exercise NativeScript compilation, so do not report green CI as native Svelte 5 compatibility. Do not add expensive native CI just for this guardrail.
+- [x] Confirm standard applicable repository checks before merge. Root or mobile pure-helper CI does not exercise NativeScript compilation, so do not report green CI as native Svelte 5 compatibility. Do not add expensive native CI just for this guardrail. Confirmed 2026-12-09 at HEAD 9f2a4893: `bun run lint`, `bun run check`, `bun run build` and `bun run test:unit` all pass locally (CI skipped the draft PR), and this is pure-helper/root CI only — not native Svelte 5 compatibility evidence.
 
 ## Task 3 — Finalize the validation task
 
