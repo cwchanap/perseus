@@ -9,7 +9,7 @@
 
 - [x] Check current mobile manifest/lockfile, compiler and webpack configuration, type shims and CI; examine #170's manifest diff.
 - [x] Correct stale alpha-only evidence with upstream RC.0/RC.1 tagged changelog and peer requirements, migration notes, and reviewer-provided npm dist-tags. The source tags are independently verified; live registry could not be queried in this review environment. The spec records this distinction.
-- [x] NO-GO under the stable-release policy: the latest established stable renderer is still 1.x and the newer Svelte 5 renderer is a prerelease. Record future config/type inventory without promising that a native build works.
+- [x] NO-GO under the stable-release policy: npm `latest` still points to the 1.x renderer (1.0.32) and the Svelte 5 renderer is still prerelease-only. Record future config/type inventory without promising that a native build works.
 - [x] Remove hypothetical GO implementation tasks, evidence matrix and #170 forensic task. No native experiment or new CI infrastructure is required to reach this policy decision.
 
 ## Task 2 — Close the automated-upgrade gap
