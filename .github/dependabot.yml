@@ -47,7 +47,8 @@ updates:
           - 'version-update:semver-major'
       # HPA-1245 NO-GO (2026-12-07): mobile stays on Svelte 4 + svelte-native 1.x
       # until svelte-native 5.x is stable on npm latest and a coordinated native
-      # upgrade is validated. Web is independent; future majors are manual.
+      # upgrade is validated. Web is independent; routine Dependabot major
+      # version updates are manual (security updates are not covered here).
       - dependency-name: 'svelte'
         update-types:
           - 'version-update:semver-major'
