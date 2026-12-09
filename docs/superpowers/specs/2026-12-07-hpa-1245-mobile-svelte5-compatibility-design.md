@@ -12,16 +12,17 @@ Mobile is a standalone Bun project with its own manifest and lockfile. Its Svelt
 
 The [upstream tagged changelog](https://github.com/nativescript-community/svelte-native/blob/v5.0.0-rc.1/CHANGELOG.md) confirms RC.0 on November 24 and RC.1 on November 26, 2026; upstream main still identifies itself as RC.1 when inspected. The [RC.1 manifest](https://github.com/nativescript-community/svelte-native/blob/v5.0.0-rc.1/package.json) declares Svelte ^5.59.0 and NativeScript core ^8.0.0 || ^9.0.0, fitting our intended compiler and current core ranges. [4.0.0](https://github.com/nativescript-community/svelte-native/blob/v4.0.0/package.json) is the renamed Svelte 4 line; our ~1.0.30 range will not take that major.
 
-Registry dist-tags reported in [review #6234824634](https://github.com/cwchanap/perseus/pull/200#pullrequestreview-6234824634) from `npm view @nativescript-community/svelte-native dist-tags`:
+Registry dist-tags verified live with `npm view @nativescript-community/svelte-native dist-tags` on 2026-12-09:
 
-| Tag     | Version    |
-| ------- | ---------- |
-| latest  | 1.0.32     |
-| next    | 5.0.0-rc.0 |
-| rc      | 5.0.0-rc.1 |
-| svelte4 | 4.0.0      |
+| Tag     | Version       |
+| ------- | ------------- |
+| latest  | 1.0.32        |
+| alpha   | 5.0.0-alpha.0 |
+| next    | 5.0.0-rc.0    |
+| rc      | 5.0.0-rc.1    |
+| svelte4 | 4.0.0         |
 
-Evidence distinction: the RC and 4.0.0 source tags, RC peers, dates, migration instructions and upstream main version were independently checked. The live npm registry endpoint was not accessible in this review pass; the dist-tag table is reviewer-provided registry evidence, not an independently repeated npm command. The older cached npm page showing only an alpha is superseded by the tagged source and review evidence. No stable 5.x release was established.
+Evidence distinction: the RC and 4.0.0 source tags, RC peers, dates, migration instructions and upstream main version were independently checked, and the dist-tag table is independently repeated registry evidence. The older cached npm page showing only an alpha is superseded by the tagged source and live registry evidence. No stable 5.x release was established.
 
 ## Decision and revisit trigger
 
@@ -35,7 +36,7 @@ Close the validation task once this decision and guardrail merge. A later stable
 
 ## Immediate change: prevent unsafe automated major updates
 
-The existing Svelte-major ignore does not cover the renderer. A renderer-only 4.x/5.x major can enter CI against the Svelte 4 override once it reaches npm `latest` (Dependabot proposes only `latest`, currently 1.0.32), so the guardrail prevents a future risk rather than a current one. The mobile unit job installs with Bun and runs pure-helper Vitest tests, not the NativeScript webpack compiler or native launch; a successful CI run would not establish compatibility. Add a semver-major ignore for `@nativescript-community/svelte-native` alongside `svelte` in `.github/dependabot.yml` and document the stable-release trigger and web independence. Preserve minor/patch behavior and the other ignore rules. No extra native CI infrastructure is needed for this guardrail.
+The existing Svelte-major ignore does not cover the renderer or the rest of the mobile webpack/compiler chain. A renderer-only 4.x/5.x major can enter CI against the Svelte 4 override once it reaches npm `latest` (Dependabot proposes only `latest`, currently 1.0.32), and a build-chain major can likewise pass green because the mobile unit job installs with Bun and runs pure-helper Vitest tests, not the NativeScript webpack compiler or native launch. The guardrail prevents future risk rather than a current one. Add semver-major ignores for `@nativescript-community/svelte-native`, `@nativescript/webpack`, `svelte-loader`, `svelte-preprocess` and `@nativescript-community/svelte-native-preprocessor` alongside `svelte` in `.github/dependabot.yml`. Document the stable-release trigger and that this shared bun entry also holds web Svelte major version-update PRs; `update-types` ignores do not filter Dependabot security updates. Preserve minor/patch behavior and the other ignore rules. No extra native CI infrastructure is needed for this guardrail.
 
 ## Future migration inventory (RC.1 reference, not a committed upgrade plan)
 
