@@ -50,7 +50,9 @@ bun run test:e2e     # Playwright, web app only
 `test` and `test:unit` are **not** interchangeable — `packages/types` and `packages/game-core`
 only define `test:unit`, so `bun run test` silently skips them. Use `bun run test:unit` when
 touching shared engine or type code. Neither covers `apps/mobile`: it is a standalone Bun
-project outside the root workspaces — run `bun run --cwd apps/mobile test:unit` separately.
+project outside the root workspaces — run `bun install --cwd apps/mobile` first, then
+`bun run --cwd apps/mobile test:unit` separately. Without the mobile install, missing mobile
+dependencies can resolve from the root install instead of mobile's pinned versions.
 
 Per-workspace and single-test runs:
 
@@ -133,9 +135,14 @@ deliberately a different Svelte major than the web app's Svelte 5). Structure:
 - `app/library/` — gallery, downloaded-puzzle library, download manifest/store for offline play
 - `app/api/` — REST client against the same API worker, over native HTTP
 
-Mobile is a standalone Bun project outside the root workspaces, so every root task — `lint`,
-`check`, `test`, `test:unit` — skips it. Verify mobile changes with
-`bun run --cwd apps/mobile test:unit`.
+Mobile is a standalone Bun project outside the root workspaces, so root `lint`, `check`,
+`test`, and `test:unit` skip it. Verify mobile changes with `bun install --cwd apps/mobile`
+followed by `bun run --cwd apps/mobile test:unit`.
+
+Root formatting still covers mobile: `bun run format` writes across the repo, and lint-staged
+formats staged mobile files. Both use root Prettier and `prettier-plugin-svelte` with the
+Svelte 5 compiler hoisted from the web workspace; this is formatting only, not mobile compiler
+validation.
 
 ### API (`@perseus/api`)
 
