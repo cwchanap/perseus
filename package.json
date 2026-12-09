@@ -48,13 +48,13 @@
 		"eslint-config-prettier": "^10.1.9",
 		"globals": "^17.14.0",
 		"husky": "^9.1.7",
-		"lint-staged": "^17.6.2",
-		"prettier": "^3.10.1",
+		"lint-staged": "^17.6.3",
+		"prettier": "^3.10.2",
 		"prettier-plugin-svelte": "^4.2.0",
 		"prettier-plugin-tailwindcss": "^0.8.1",
 		"turbo": "^2.11.13",
 		"typescript-eslint": "^8.74.0",
-		"wrangler": "4.169.0"
+		"wrangler": "4.171.0"
 	},
 	"lint-staged": {
 		"*.{js,ts,svelte,json,md,css,html}": [
