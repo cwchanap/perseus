@@ -154,18 +154,66 @@ describe('+error.svelte', () => {
 			.toBeVisible();
 	});
 
+	it('does not disclose raw error details', async () => {
+		mockPage.set({
+			url: { pathname: '/error' },
+			status: 500,
+			error: { status: 500, message: 'internal failure at db.ts:42', stack: 'Error: secret' }
+		});
+		render(ErrorPage);
+		await expect
+			.element(page.getByText('The server encountered an error. Please try again later.'))
+			.toBeVisible();
+		expect(page.getByText('internal failure at db.ts:42').query()).toBeNull();
+		expect(page.getByText('Error: secret').query()).toBeNull();
+	});
+
 	it('renders return to arcade link', async () => {
 		render(ErrorPage);
 		await expect.element(page.getByRole('link', { name: /RETURN TO ARCADE/i })).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: /RETURN TO ARCADE/i }))
+			.toHaveAttribute('href', '/');
 	});
 
 	it('does not show the go-back control when the referrer cannot be parsed', async () => {
 		const referrerSpy = vi.spyOn(document, 'referrer', 'get').mockReturnValue('http://[');
 		try {
 			render(ErrorPage);
+			await expect.element(page.getByRole('link', { name: /RETURN TO ARCADE/i })).toBeVisible();
 			await expect.poll(() => page.getByRole('button', { name: /GO BACK/i }).query()).toBeNull();
 		} finally {
 			referrerSpy.mockRestore();
+		}
+	});
+
+	it('does not show the go-back control without browser history', async () => {
+		const referrerSpy = vi
+			.spyOn(document, 'referrer', 'get')
+			.mockReturnValue(`${window.location.origin}/previous`);
+		const lengthSpy = vi.spyOn(window.history, 'length', 'get').mockReturnValue(1);
+		try {
+			render(ErrorPage);
+			await expect.element(page.getByRole('link', { name: /RETURN TO ARCADE/i })).toBeVisible();
+			await expect.poll(() => page.getByRole('button', { name: /GO BACK/i }).query()).toBeNull();
+		} finally {
+			referrerSpy.mockRestore();
+			lengthSpy.mockRestore();
+		}
+	});
+
+	it('does not show the go-back control for a cross-origin referrer', async () => {
+		const referrerSpy = vi
+			.spyOn(document, 'referrer', 'get')
+			.mockReturnValue('https://evil.example/previous');
+		const lengthSpy = vi.spyOn(window.history, 'length', 'get').mockReturnValue(2);
+		try {
+			render(ErrorPage);
+			await expect.element(page.getByRole('link', { name: /RETURN TO ARCADE/i })).toBeVisible();
+			await expect.poll(() => page.getByRole('button', { name: /GO BACK/i }).query()).toBeNull();
+		} finally {
+			referrerSpy.mockRestore();
+			lengthSpy.mockRestore();
 		}
 	});
 
@@ -177,7 +225,9 @@ describe('+error.svelte', () => {
 		const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
 		try {
 			render(ErrorPage);
-			await page.getByRole('button', { name: /GO BACK/i }).click();
+			const goBack = page.getByRole('button', { name: /GO BACK/i });
+			await expect.element(goBack).toHaveAttribute('type', 'button');
+			await goBack.click();
 			expect(backSpy).toHaveBeenCalledOnce();
 			expect(goto).not.toHaveBeenCalled();
 		} finally {

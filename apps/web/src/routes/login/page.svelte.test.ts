@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import LoginPage from './+page.svelte';
+import '../layout.css';
 import { getGoogleLoginUrl } from '$lib/services/api';
 
 import { mockPage } from '$lib/testing/app-state-mock.svelte';
@@ -73,6 +74,73 @@ describe('Player Login Page', () => {
 		setLoginUrl('?error=unknown');
 
 		render(LoginPage);
+
+		await expect.poll(() => page.getByRole('alert').query()).toBeNull();
+	});
+
+	it('does not show an alert for an inherited object key', async () => {
+		setLoginUrl('?error=constructor');
+
+		render(LoginPage);
+
+		await expect.poll(() => page.getByRole('alert').query()).toBeNull();
+	});
+
+	it.each([
+		['google_error', 'Google sign in failed. Try again.'],
+		['session_expired', 'The sign in session expired. Start again.'],
+		['server_error', 'The sign in service is unavailable right now.']
+	] as const)('shows the %s sign in error', async (code, message) => {
+		setLoginUrl(`?error=${code}`);
+
+		render(LoginPage);
+
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(page.getByText(message)).toBeVisible();
+	});
+
+	it('shows the sign in subtitle', async () => {
+		render(LoginPage);
+
+		await expect
+			.element(page.getByText('Sign in to keep your progress and compete.'))
+			.toBeVisible();
+	});
+
+	it('lists the three player benefits', async () => {
+		render(LoginPage);
+
+		await expect.element(page.getByRole('list')).toHaveAttribute('role', 'list');
+		for (const benefit of ['Best times', 'Leaderboard', 'Uploads']) {
+			await expect.element(page.getByText(benefit)).toBeVisible();
+		}
+	});
+
+	it('links back to the arcade', async () => {
+		render(LoginPage);
+
+		await expect
+			.element(page.getByRole('link', { name: /back to arcade/i }))
+			.toHaveAttribute('href', '/');
+	});
+
+	it('gives the back link a touch-friendly target height', async () => {
+		render(LoginPage);
+
+		const backLink = await page.getByRole('link', { name: /back to arcade/i }).element();
+		expect(backLink.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+	});
+
+	it('clears the alert when the query changes to a normal sign in', async () => {
+		setLoginUrl('?error=not_allowed');
+
+		render(LoginPage);
+
+		await expect
+			.element(page.getByText('This Google account is not on the player access list.'))
+			.toBeVisible();
+
+		setLoginUrl();
 
 		await expect.poll(() => page.getByRole('alert').query()).toBeNull();
 	});

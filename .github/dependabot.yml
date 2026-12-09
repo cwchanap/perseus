@@ -45,10 +45,30 @@ updates:
       - dependency-name: 'globals'
         update-types:
           - 'version-update:semver-major'
-      # Mobile is deliberately Svelte 4 for @nativescript-community/svelte-native
-      # (pinned via overrides in apps/mobile); any svelte major is a manual,
-      # lockstep decision across web and mobile.
+      # HPA-1245 NO-GO (2026-12-07): mobile stays on Svelte 4 + svelte-native 1.x
+      # until svelte-native 5.x is stable on npm latest and a coordinated native
+      # upgrade is validated. This shared bun entry covers web too, so these
+      # update-types holds also stop web Svelte major version-update PRs. The
+      # update-types filter does not apply to Dependabot security updates.
       - dependency-name: 'svelte'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: '@nativescript-community/svelte-native'
+        update-types:
+          - 'version-update:semver-major'
+      # The rest of the mobile webpack/compiler chain is held to manual majors:
+      # mobile CI installs packages and runs pure-helper tests, but never builds
+      # the native webpack bundle.
+      - dependency-name: '@nativescript/webpack'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: 'svelte-loader'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: 'svelte-preprocess'
+        update-types:
+          - 'version-update:semver-major'
+      - dependency-name: '@nativescript-community/svelte-native-preprocessor'
         update-types:
           - 'version-update:semver-major'
       # sass-loader majors drop the legacy sass JS API and raise the Node floor,

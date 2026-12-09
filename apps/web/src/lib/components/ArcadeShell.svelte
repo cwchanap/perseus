@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { ICONS } from '$lib/constants/icons';
 	import { playerIdentity } from '$lib/utils/playerIdentity';
 
 	interface ArcadeShellProps {
@@ -40,7 +41,7 @@
 			label: 'Arcade',
 			href: '/',
 			path: '/',
-			icon: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+			icon: ICONS.grid,
 			testId: 'arcade-link'
 		},
 		{
@@ -110,9 +111,9 @@
 	{#if showChrome}
 		<aside class="arcade-sidebar" data-testid="arcade-sidebar" aria-label="Arcade sidebar">
 			<a class="brand" href={resolve('/')} aria-label="Perseus Arcade">
-				<span class="brand-mark" aria-hidden="true">
+				<span class="brand-mark arcade-brand-mark" aria-hidden="true">
 					<svg viewBox="0 0 24 24" fill="currentColor">
-						<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+						<path d={ICONS.grid} />
 					</svg>
 				</span>
 				<span class="brand-name">PERSEUS</span>
@@ -162,9 +163,9 @@
 		{#if showChrome}
 			<header class="compact-header" data-testid="arcade-mobile-header">
 				<a class="brand" href={resolve('/')} aria-label="Perseus Arcade">
-					<span class="brand-mark" aria-hidden="true">
+					<span class="brand-mark arcade-brand-mark" aria-hidden="true">
 						<svg viewBox="0 0 24 24" fill="currentColor">
-							<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+							<path d={ICONS.grid} />
 						</svg>
 					</span>
 					<span class="brand-name">PERSEUS</span>
@@ -418,25 +419,6 @@
 		font-weight: 900;
 		letter-spacing: 0.05em;
 		text-decoration: none;
-	}
-
-	.brand-mark {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		width: 36px;
-		height: 36px;
-		border-radius: 12px;
-		background: linear-gradient(160deg, #3affff, #00b4d8);
-		box-shadow:
-			0 3px 0 #00707f,
-			0 6px 16px rgba(0, 240, 255, 0.42);
-		color: #052028;
-	}
-
-	.brand-mark svg {
-		width: 20px;
-		height: 20px;
 	}
 
 	.compact-spacer,

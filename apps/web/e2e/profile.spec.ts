@@ -111,6 +111,24 @@ test('profile page redirects anonymous users to login', async ({ page }) => {
 	);
 	await page.goto('/profile');
 	await expect(page).toHaveURL(/\/login/);
+
+	const loginCard = page.locator('main.arcade-centered-page');
+	await expect(loginCard.getByRole('heading', { name: 'Player sign in' })).toBeVisible();
+	await expect(loginCard.getByRole('listitem')).toHaveCount(3);
+	for (const benefit of ['Best times', 'Leaderboard', 'Uploads']) {
+		await expect(loginCard.getByText(benefit, { exact: true })).toBeVisible();
+	}
+
+	const ctaHref = await page
+		.getByRole('link', { name: 'Sign in with Google' })
+		.getAttribute('href');
+	expect(ctaHref).not.toBeNull();
+	const ctaUrl = new URL(ctaHref ?? '', page.url());
+	expect(ctaUrl.origin).toBe('http://127.0.0.1:3999');
+	expect(ctaUrl.pathname).toBe('/api/auth/google/start');
+	expect(ctaUrl.searchParams.get('returnTo')).toBe(new URL('/', page.url()).href);
+
+	await expect(page.getByRole('link', { name: /back to arcade/i })).toHaveAttribute('href', '/');
 });
 
 test('authenticated profile shows identity, stats, puzzles, and best times', async ({ page }) => {

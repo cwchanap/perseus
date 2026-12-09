@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { ICONS } from '$lib/constants/icons';
 	import { getGoogleLoginUrl } from '$lib/services/api';
 
 	const errorMessages: Record<string, string> = {
@@ -12,71 +13,134 @@
 	};
 
 	const googleLoginUrl = getGoogleLoginUrl('/');
-	const errorMessage = $derived(errorMessages[page.url.searchParams.get('error') ?? ''] ?? null);
+	const errorMessage = $derived.by(() => {
+		const code = page.url.searchParams.get('error') ?? '';
+		return Object.hasOwn(errorMessages, code) ? errorMessages[code] : null;
+	});
 </script>
 
 <svelte:head>
 	<title>Player Sign In | Perseus</title>
 </svelte:head>
 
-<main
-	class="flex min-h-screen items-center justify-center bg-(--bg-0) p-6"
-	style="background-image:
-		linear-gradient(rgba(0,240,255,0.025) 1px, transparent 1px),
-		linear-gradient(90deg, rgba(0,240,255,0.025) 1px, transparent 1px);
-		background-size: 48px 48px;"
->
-	<section class="w-full max-w-[22rem] border border-(--border) bg-(--bg-1) px-7 py-8">
-		<div class="mb-6 text-center">
-			<div
-				class="mb-2 text-[0.6rem] font-(--font-mono) tracking-[0.2em] text-(--accent) opacity-60"
-			>
-				// PERSEUS PLAYER
-			</div>
-			<h1 class="text-[1.45rem] font-(--font-display) font-black tracking-[0.14em] text-(--text-0)">
-				PLAYER SIGN IN
-			</h1>
-		</div>
+<main class="arcade-centered-page">
+	<section class="arcade-centered-card arcade-panel-hero">
+		<span class="arcade-brand-mark login-brand-mark" aria-hidden="true">
+			<svg viewBox="0 0 24 24" fill="currentColor">
+				<path d={ICONS.grid} />
+			</svg>
+		</span>
 
-		<div
-			class="mb-6 h-px bg-[linear-gradient(90deg,transparent,var(--border-bright),transparent)]"
-		></div>
+		<p class="arcade-kicker">Perseus arcade</p>
+		<h1 class="arcade-page-title login-title">Player sign in</h1>
+		<p class="text-[1.05rem] font-medium text-(--text-1)">
+			Sign in to keep your progress and compete.
+		</p>
 
-		<div class="flex flex-col gap-5">
-			{#if errorMessage}
-				<div
-					class="flex items-center gap-2 border border-(--hot-dim) bg-[rgba(255,0,102,0.08)]
-						px-3.5 py-2.5 text-[0.7rem] font-(--font-mono) tracking-[0.05em]
-						text-(--hot)"
-					role="alert"
+		<ul class="flex flex-wrap justify-center gap-2" role="list">
+			<li class="arcade-chip benefit-chip">
+				<svg
+					class="benefit-icon text-(--gold)"
+					viewBox="0 0 24 24"
+					fill="currentColor"
+					aria-hidden="true"
 				>
-					<span class="shrink-0 text-[0.85rem] font-black">!</span>
-					<span>{errorMessage}</span>
-				</div>
-			{/if}
+					<path d={ICONS.star} />
+				</svg>
+				Best times
+			</li>
+			<li class="arcade-chip benefit-chip">
+				<svg
+					class="benefit-icon text-(--accent)"
+					viewBox="0 0 24 24"
+					fill="currentColor"
+					aria-hidden="true"
+				>
+					<path d="M12 4l9 16H3z" />
+				</svg>
+				Leaderboard
+			</li>
+			<li class="arcade-chip benefit-chip">
+				<svg
+					class="benefit-icon text-(--hot)"
+					viewBox="0 0 24 24"
+					fill="currentColor"
+					aria-hidden="true"
+				>
+					<path d={ICONS.bolt} />
+				</svg>
+				Uploads
+			</li>
+		</ul>
 
-			<!-- eslint-disable svelte/no-navigation-without-resolve -->
-			<a
-				href={googleLoginUrl}
-				class="w-full border border-(--accent) px-4 py-3 text-center text-[0.65rem]
-					font-(--font-display) font-bold tracking-[0.2em] text-(--accent)
-					transition-all duration-200 hover:bg-(--accent-glow)
-					hover:[box-shadow:0_0_25px_var(--accent-glow-strong)]
-					hover:[text-shadow:0_0_10px_var(--accent)]"
-			>
-				SIGN IN WITH GOOGLE
-			</a>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
-		</div>
+		{#if errorMessage}
+			<div class="arcade-alert arcade-alert-error w-full text-left" role="alert">
+				<span>
+					<span class="alert-mark" aria-hidden="true">⚠</span>
+					{errorMessage}
+				</span>
+			</div>
+		{/if}
 
-		<div class="mt-6 text-center">
-			<a
-				href={resolve('/')}
-				class="text-[0.62rem] font-(--font-mono) tracking-[0.15em] text-(--text-2)
-					transition-colors duration-150 hover:text-(--accent)"
-			>
-				← BACK TO ARCADE
-			</a>
-		</div>
+		<!-- eslint-disable svelte/no-navigation-without-resolve -->
+		<a class="arcade-btn w-full" href={googleLoginUrl}>Sign in with Google</a>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+
+		<a class="login-back" href={resolve('/')}>← Back to arcade</a>
 	</section>
 </main>
+
+<style>
+	.login-brand-mark {
+		width: 64px;
+		height: 64px;
+		border-radius: 20px;
+	}
+
+	.login-brand-mark svg {
+		width: 34px;
+		height: 34px;
+	}
+
+	.login-title {
+		font-size: 1.45rem;
+	}
+
+	.benefit-chip {
+		padding: 5px 11px;
+		border: 1px solid var(--border-bright);
+		background: rgba(10, 6, 32, 0.55);
+		color: var(--text-1);
+		letter-spacing: 0.04em;
+	}
+
+	.benefit-icon {
+		width: 0.8rem;
+		height: 0.8rem;
+	}
+
+	.alert-mark {
+		margin-right: 0.35em;
+	}
+
+	.login-back {
+		padding: 6px 8px;
+		font-family: var(--font-display);
+		font-size: 0.66rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--text-2);
+		transition: color 150ms ease;
+	}
+
+	.login-back:hover {
+		color: var(--accent);
+	}
+
+	.login-back:focus-visible {
+		color: var(--text-0);
+		outline: 2px solid var(--accent);
+		outline-offset: 3px;
+	}
+</style>
