@@ -43,13 +43,14 @@ bun run test:shell     # bash scripts/verify-tarball-paths.test.sh
 
 ```bash
 bun run test         # turbo `test` task: api, workflows, web, shared, infrastructure
-bun run test:unit    # turbo `test:unit` task: the above PLUS types, game-core, mobile
+bun run test:unit    # turbo `test:unit` task: the above PLUS types, game-core
 bun run test:e2e     # Playwright, web app only
 ```
 
-`test` and `test:unit` are **not** interchangeable — `packages/types`, `packages/game-core`,
-and `apps/mobile` only define `test:unit`, so `bun run test` silently skips them. Use
-`bun run test:unit` when touching shared engine or type code.
+`test` and `test:unit` are **not** interchangeable — `packages/types` and `packages/game-core`
+only define `test:unit`, so `bun run test` silently skips them. Use `bun run test:unit` when
+touching shared engine or type code. Neither covers `apps/mobile`: it is a standalone Bun
+project outside the root workspaces — run `bun run --cwd apps/mobile test:unit` separately.
 
 Per-workspace and single-test runs:
 
@@ -105,8 +106,9 @@ concerns are injected by each app:
   crypto in `apps/mobile/app/gameplay/runtime.ts`.
 
 When changing gameplay rules, change them here — not in a single app — and run
-`bun run test:unit` so both platform wrappers are exercised. `src/session/codec.ts` is a
-versioned persistence format; changing it affects saved sessions on both platforms.
+`bun run test:unit` plus `bun run --cwd apps/mobile test:unit` so both platform wrappers are
+exercised. `src/session/codec.ts` is a versioned persistence format; changing it affects saved
+sessions on both platforms.
 
 ### Web App (`@perseus/web`)
 
@@ -131,8 +133,9 @@ deliberately a different Svelte major than the web app's Svelte 5). Structure:
 - `app/library/` — gallery, downloaded-puzzle library, download manifest/store for offline play
 - `app/api/` — REST client against the same API worker, over native HTTP
 
-Mobile defines only `test:unit` and no `lint`/`check` script, so root `lint`/`check`/`test` skip
-it. Verify mobile changes with `bun run --cwd apps/mobile test:unit`.
+Mobile is a standalone Bun project outside the root workspaces, so every root task — `lint`,
+`check`, `test`, `test:unit` — skips it. Verify mobile changes with
+`bun run --cwd apps/mobile test:unit`.
 
 ### API (`@perseus/api`)
 
@@ -324,8 +327,9 @@ Three automatic code workflows run on PRs; docs-only changes (`docs/**`, `**/*.m
 skip all three, and draft PRs are skipped:
 
 - **Build & Lint** — `lint`, `lint:scripts`, `check`, `check:scripts`, `build`
-- **Unit Tests** — `test:scripts`, `test:shell`, `test:unit`, the web `bun test` invariants, and
-  Codecov upload (`fail_ci_if_error: true`, so coverage upload failures fail the job)
+- **Unit Tests** — `test:scripts`, `test:shell`, `test:unit`, the web `bun test` invariants, the
+  mobile unit tests (`apps/mobile`, standalone), and Codecov upload (`fail_ci_if_error: true`, so
+  coverage upload failures fail the job)
 - **E2E Tests** — Chromium smoke lane only; the extended/webkit/a11y/stability lanes are manual
 
 ## Operator Runbook
