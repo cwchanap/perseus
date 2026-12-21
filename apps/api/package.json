@@ -19,8 +19,8 @@
 	"dependencies": {
 		"@perseus/shared": "workspace:*",
 		"@perseus/types": "workspace:*",
-		"@cf-wasm/photon": "^0.4.0",
-		"@cf-wasm/resvg": "^0.4.0",
+		"@cf-wasm/photon": "^0.4.2",
+		"@cf-wasm/resvg": "^0.5.1",
 		"drizzle-orm": "^0.45.4",
 		"hono": "^4.13.23"
 	},
@@ -32,12 +32,12 @@
 		"@types/node": "^26",
 		"drizzle-kit": "^0.31.11",
 		"eslint": "^10.15.0",
-		"eslint-config-prettier": "^10.1.9",
+		"eslint-config-prettier": "^10.2.0",
 		"globals": "^17.14.0",
-		"prettier": "^3.10.2",
+		"prettier": "^3.10.3",
 		"typescript": "^5.9.3",
-		"typescript-eslint": "^8.74.0",
+		"typescript-eslint": "^8.76.0",
 		"vitest": "^5.0.5",
-		"wrangler": "4.171.0"
+		"wrangler": "4.176.0"
 	}
 }
